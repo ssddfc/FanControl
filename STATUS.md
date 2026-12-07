@@ -31,12 +31,11 @@
 
 1. 真机重启验证计划任务接管速度（看 `startup.log` 时间差）。
 2. 最小状态窗口（托盘双击打开）：温度/转速/方案/PL。
-3. 拆分 `EcController.cs`（335 行）与 `AcousticTests.cs`（326 行）。
-4. 打 `v0.1.0` tag + Release 发布。
+3. 打 `v0.1.0` tag + Release 发布。
 
 ## 风险/待办
 
-- **技术债已还**：`Program.cs` 852→56 行，命令拆到 `Commands/TelemetryCommands.cs`、`WriteCommands.cs`、`LoadTestCommand.cs`、`MicCommand.cs`；唯一超限文件 `AcousticTests.cs`（326 行），下次拆分。
+- **文件规模达标**：`EcController` 335→259（拆出 `EcController.Rpm.cs`、`AcousticTests` 326→156（拆出 `AcousticTests.Pulse.cs`），全仓库最大文件 288 行。
 - 耳麦（Realtek 麦克风）当前 `state=8` 不在线，只有麦克风阵列可用。
 - 低转速段（<1000 RPM）EC 闭环不稳，控制下限必须限制。
 - 声学不可用（P-09），停转/脉冲判定以 EC 转速为准。
