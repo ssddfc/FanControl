@@ -21,6 +21,8 @@
 每次运行写入 `artifacts/test-logs/<时间戳>/`：`run.log`、`results.txt`、`failures/*.log`。
 退出码：`0` 全过 · `1` 失败 · `2` 无用例/框架错误。
 
+> 硬件用例要求 PawnIO 已安装，且**在管理员终端运行**（测试运行器本身不提权）。
+
 ## 3. 写测试的规矩
 
 - 用例名 `被测对象_场景_期望`，例如 `CpuTemperature_OutOfRange_ReturnsNull`。
