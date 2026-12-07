@@ -1,0 +1,55 @@
+# PITFALLS — 踩过的坑
+
+> 重要级：**S0/S1（排查异常、写新驱动前必读）**
+> 格式固定：编号 · 严重级 · 症状 · 根因 · 做法 · 证据
+
+---
+
+## P-01 · S1 · `dotnet` 找不到 SDK
+
+- **症状**：`dotnet build` 报 “No .NET SDKs were found”，但 `dotnet --list-runtimes` 正常。
+- **根因**：机器 PATH 里 `C:\Program Files\dotnet\`（只有运行时）排在用户级 SDK 目录之前。
+- **做法**：统一用 `build\verify.ps1`；它按 `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe` 找 SDK。
+- **证据**：`(Get-Command dotnet).Source` → `C:\Program Files\dotnet\dotnet.exe`。
+
+## P-02 · S1 · PowerShell 脚本解析报错、中文乱码
+
+- **症状**：`verify.ps1` 报 `Unexpected token`，错误信息里的中文是乱码。
+- **根因**：Windows PowerShell 5.1 按 ANSI 读取无 BOM 的 UTF-8 脚本。
+- **做法**：`.ps1` 只用 ASCII；或保存为 UTF-8 with BOM。`.cs`/`.md` 不受影响。
+- **证据**：本次 `build/verify.ps1` 首版即因此报错。
+
+## P-03 · S1 · PawnIO 打开失败（Win32=5）
+
+- **症状**：非提权进程打开 `\\?\GLOBALROOT\Device\PawnIO` 失败。
+- **根因**：设备默认 ACL 只授予管理员。
+- **做法**：探测与写入进程必须提权；后续要决定“主程序提权”还是“服务 + UI 分离”。
+- **证据**：驱动源码 `driver.cpp` 使用 `IoCreateDevice`（未显式放宽 DACL）。
+
+## P-04 · S1 · 换了模块却还在用旧句柄
+
+- **症状**：加载第二个模块后，调用函数返回 `STATUS_INVALID_PARAMETER` / 找不到函数。
+- **根因**：PawnIO 一个句柄只承载一个模块，`LoadBinary` 覆盖当前模块。
+- **做法**：每个模块独立 `Open` + `Load`，用完 `Dispose`。
+- **证据**：LHM 的 `LpcIo`/`IntelMsr` 各自持有独立 `PawnIo` 实例。
+
+## P-05 · S0 · PawnIO 现有模块无法访问 EC 的 0x68/0x6C
+
+- **症状**：`ioctl_pio_inb(0x6C)` 返回 `STATUS_ACCESS_DENIED`（或 `DEVICE_NOT_READY`，若没先 `select_slot`）。
+- **根因**：`LpcIO.p` 的 `is_port_allowed()` 只允许 Super I/O 端口与其 BAR；`LpcACPIEC.p` 硬编码 0x62/0x66。0x68/0x6C 不在任何允许集合内。
+- **做法**：见 `DECISIONS.md` ADR-006（需另找端口访问方案）。
+- **证据**：`LpcIO.p` L171–194、`LpcACPIEC.p` L21–23。
+
+## P-06 · S2 · 自动化里拉 UAC 会被取消
+
+- **症状**：`Start-Process -Verb RunAs` 报 “The operation was canceled by the user”。
+- **根因**：UAC 弹在安全桌面，无人确认或误点“否”。
+- **做法**：给用户一键脚本（`tools/install-pawnio.cmd`），不要反复自动弹窗。
+- **证据**：2026-12-08 首次安装尝试。
+
+## P-07 · S0 · WinRing0 已被微软列入易受攻击驱动名单
+
+- **症状**：系统更新或开启“内存完整性”后，旧程序无法打开驱动。
+- **根因**：WinRing0 提供任意端口/物理内存访问。
+- **做法**：本项目弃用，迁移到 PawnIO（但见 P-05 的能力限制）。
+- **证据**：微软推荐驱动阻止列表；旧项目依赖 NBFC 自带驱动。

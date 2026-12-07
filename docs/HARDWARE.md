@@ -1,0 +1,93 @@
+# HARDWARE — 硬件与驱动协议
+
+> 重要级：**S0（涉及硬件写入必读）**
+> 最后核对：2026-12-08 · v0.1.0-dev
+> 关联：SAFETY.md、PITFALLS.md #05
+
+## 1. 目标平台
+
+| 项 | 值 | 来源 |
+|---|---|---|
+| 机型 | MECHREVO 星耀14 | 系统 |
+| 主板 | `XINGYAO Series-P916F-PTL` | BIOS 注册表 |
+| BIOS | `1.00`（2026-03-14） | BIOS 注册表 |
+| CPU | Intel Panther Lake（PTL） | 参考项目 |
+| 参考验证 | 同主板，BIOS **1.01** | FanControl.MechrevoPtl |
+
+## 2. 驱动层：PawnIO
+
+### 2.1 用户态接口（已核实，来自 PawnIOLib / LibreHardwareMonitor）
+
+| 项 | 值 |
+|---|---|
+| 设备路径 | `\\?\GLOBALROOT\Device\PawnIO`（**不是** `\\.\PawnIO`） |
+| 加载模块 | IOCTL `0xA1B22084`（`41394<<16 | 0x821<<2`） |
+| 执行函数 | IOCTL `0xA1B22104`（`41394<<16 | 0x841<<2`） |
+| 输入布局 | 32 字节 ASCII 函数名 + `long[]` 参数（小端） |
+| 输出 | `long[]`，长度 = `bytesReturned / 8` |
+| 访问控制 | **仅管理员**（设备默认 ACL） |
+| 模块签名 | 必须由 PawnIO 官方签名，自编译模块会被拒绝 |
+
+### 2.2 模块能力（决定能做什么）
+
+| 模块 | 函数 | 能力 | 限制 |
+|---|---|---|---|
+| `IntelMSR.bin` | `ioctl_read_msr(1)→1` | 读任意 MSR | — |
+| | `ioctl_write_msr(2)→0` | 写 MSR | 仅白名单：`MSR_PKG_POWER_LIMIT(0x610)`、`IA32_TEMPERATURE_TARGET(0x1A2)`、VR/OC/Turbo 若干 |
+| `LpcIO.bin` | `ioctl_select_slot(0|1)` | 选中 Super I/O，slot0=`0x2E`，slot1=`0x4E` | 必须先调用，否则 `is_ready()` 为假 |
+| | `ioctl_find_bars(0)` | 扫描 Super I/O BAR | — |
+| | `ioctl_pio_inb(port)` / `ioctl_pio_outb(port,val)` | 端口读写 | **只允许** 0x2E/0x4E、0x25C/0x25D、以及 find_bars 找到的 8 字节 BAR；PCI 配置口 0xCF8–0xCFF 禁止 |
+| `LpcACPIEC.bin` | `ioctl_pio_read/write` | ACPI EC 端口读写 | **硬编码只允许 0x62/0x66** |
+
+### 2.3 结论（重要）
+
+EC 风扇协议使用 **0x68（数据）/ 0x6C（命令与状态）**，上述三个模块**都无法访问**：
+
+- `LpcIO` 的 `is_port_allowed()` 不包含 0x68/0x6C（源码 `LpcIO.p` L171–194）；
+- `LpcACPIEC` 的 `is_port_allowed()` 只认 0x62/0x66（源码 `LpcACPIEC.p` L21–23）;
+- `IsaBridgeEC` 走 Super I/O MMIO，与固定 ISA 口无关。
+
+→ **PawnIO 现有官方模块只能覆盖 MSR（PL/温度），覆盖不了 EC 风扇控制。** 解决路径见 `DECISIONS.md` ADR-006。
+
+## 3. EC 风扇协议（PM2，来自旧项目实测）
+
+| 命令 | 参数 | 行为 |
+|---|---|---|
+| `D6` | raw PWM | 双风扇直接 PWM，同一目标 |
+| `D7` | RPM/100 | 风扇 0 闭环 |
+| `D8` | RPM/100 | 风扇 1 闭环 |
+| `D5` | `10` | 清除手动目标，恢复自动 |
+| `D5` | `16/17` | 风扇 1 转速低/高字节 |
+| `D5` | `18/19` | 风扇 0 转速低/高字节 |
+| `E7` | `11` | 读散热模式（1/2/3） |
+| `D5` | `12` | 读自定义曲线标志（0/8） |
+
+握手：等 IBF(bit1) 清零 → 写 0x6C 命令 → 等 IBF 清零 → 写 0x68 参数 → 读命令等 OBF(bit0) 置位 → 读 0x68。
+状态 `0xFF` 视为异常；超时 1 秒。
+
+派生值：
+
+- `RPM = 2156250 / count`（16 位，高低高一致性读，>16000 视为异常）
+- raw 范围 **15–193**（15=关闭，18=最低连续，193=满速）
+
+## 4. MSR
+
+| MSR | 用途 | 位域 |
+|---|---|---|
+| `0x610` | PL1/PL2 | PL1 bits0–14、PL2 bits32–46、时间窗 bits49–53、使能 bits15/47/55（单位 1/8 W） |
+| `0x1B1` | 封装热状态 | readout bits16–22 |
+| `0x1A2` | TjMax | bits16–23 |
+| `0x606` | RAPL 单位 | bits8–12 |
+| `0x611` | RAPL 能量 | 低 32 位 |
+
+温度：`TjMax − readout`，合理范围 −10…120 °C。
+
+## 5. 已验证 / 未验证
+
+| 事项 | 状态 |
+|---|---|
+| PawnIO 设备路径、IOCTL、模块加载布局 | ✅ 源码核实（LHM 0.9.6+ / PawnIOLib） |
+| `IntelMSR` 读 MSR、写 0x610 白名单 | ✅ 模块源码核实，**待实机** |
+| `LpcIO` 访问 0x68/0x6C | ❌ 源码层已否定，**待实机复现 ACCESS_DENIED** |
+| EC PM2 命令与 raw 范围 | ✅ 旧项目实机验证（BIOS 1.01） |
+| 本机 BIOS 1.00 是否同协议 | ⚠️ 待验证 |

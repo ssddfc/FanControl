@@ -53,10 +53,25 @@ Windows 笔记本（MECHREVO 星耀14 / P916F-PTL，Intel PTL）的**风扇调�
 9. 魔数必须命名，并注释来源文档锚点（如 `docs/HARDWARE.md#d5-10`）。
 10. 改行为必须同时改测试与 `CHANGELOG.md`。
 
+## 文档地图（按需读，不必全读）
+
+| 文档 | 什么时候读 |
+|---|---|
+| `docs/HARDWARE.md` | 涉及 EC/MSR/PawnIO 协议 |
+| `docs/SAFETY.md` | 任何写硬件的改动 |
+| `docs/PITFALLS.md` | 排查异常、接新驱动 |
+| `docs/ARCHITECTURE.md` | 改结构、加项目 |
+| `docs/OBSERVABILITY.md` | 加日志/错误码 |
+| `docs/TESTING.md` | 写测试、硬件验收 |
+| `docs/DEVELOPMENT.md` | 环境、构建、git |
+| `docs/DECISIONS.md` | 想知道“为什么这么定” |
+| `docs/ROADMAP.md` | 判断当前优先级 |
+
 ## 已知陷阱
 
 - PawnIO 设备只允许管理员访问；非提权打开返回 Win32=5（FC-5002）。
 - 一个 PawnIO 句柄只承载一个模块；换模块必须重新 `Open`。
 - 模块必须 PawnIO 官方签名，自编译的 `.bin` 会被驱动拒绝。
 - `\\.\GLOBALROOT\Device\PawnIO` 路径不能写成 `\\.\PawnIO`。
-- 详细清单见 `docs/PITFALLS.md`（待补全）。
+- **PawnIO 的 `LpcIO`/`LpcACPIEC` 端口白名单不含 0x68/0x6C**，风扇控制不能直接走 PawnIO（PITFALLS P-05，决策见 ADR-006）。
+- `.ps1` 必须 ASCII 或带 BOM，否则 Windows PowerShell 5.1 解析报错（P-02）。
