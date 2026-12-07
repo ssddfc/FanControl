@@ -49,18 +49,18 @@ public static class EcControllerTests
         port.Respond(0xD5, 0x18, 0x4C);
         var result = Create(port).ReadRpm(0);
         Check.True(result.IsOk, $"读转速失败：{result.Error}");
-        Check.Equal(1154, result.Value, "count=0x074C=1868 → 2156250/1868 ≈ 1154 RPM");
+        Check.Equal(1868, result.Value, "count=0x074C=1868 → 1868 RPM");
     }
 
     [Test]
     public static void Ec_ReadRpm_ImplausibleCount_IsRejected()
     {
-        // count = 1 → 2156250 RPM，超过 16000 上限，应判为异常
+        // count = 0x4E20 = 20000，超过 16000 上限，应判为异常
         FakePortIo port = new();
-        port.Respond(0xD5, 0x19, 0x00, 0x00);
-        port.Respond(0xD5, 0x18, 0x01);
+        port.Respond(0xD5, 0x19, 0x4E, 0x4E);
+        port.Respond(0xD5, 0x18, 0x20);
         var result = Create(port).ReadRpm(0);
-        Check.True(!result.IsOk, "计数 1 对应的转速超过上限，应拒绝");
+        Check.True(!result.IsOk, "计数 20000 超过上限，应拒绝");
         Check.Equal("FC-2004", result.Error!.Code, "错误码");
     }
 

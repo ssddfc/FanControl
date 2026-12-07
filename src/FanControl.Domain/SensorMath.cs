@@ -30,8 +30,9 @@ public static class CpuTemperature
 }
 
 /// <summary>
-/// EC 转速：RPM = 2156250 / count（16 位计数），0 表示风扇停转。
-/// 来源：FanControl.MechrevoPtl 的 ec-firmware.md §测速；超过 16000 RPM 视为通信异常。
+/// EC 转速：本机（BIOS 1.00）实测 EC 直接返回 RPM 数值本身。
+/// 证据：D7 目标 4000 RPM → 读回 3930；D6 raw 193 → 读回 6900（声音明显最大）。
+/// 旧参考项目的 `2156250 / count` 公式在本机不成立（会让读数反向）。
 /// </summary>
 public static class EcRpm
 {
@@ -39,13 +40,12 @@ public static class EcRpm
 
     public static int? FromCount(int count)
     {
-        if (count <= 0)
+        if (count < 0 || count > MaxPlausibleRpm)
         {
-            return 0;
+            return null;
         }
 
-        int rpm = (int)Math.Round(2_156_250.0 / count, MidpointRounding.AwayFromZero);
-        return rpm > MaxPlausibleRpm ? null : rpm;
+        return count;
     }
 }
 

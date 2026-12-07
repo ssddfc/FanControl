@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\FanControl.Abstractions\FanControl.Abstractions.csproj" />
+    <ProjectReference Include="..\FanControl.Domain\FanControl.Domain.csproj" />
     <ProjectReference Include="..\FanControl.Drivers\FanControl.Drivers.csproj" />
     <ProjectReference Include="..\FanControl.Engine\FanControl.Engine.csproj" />
   </ItemGroup>

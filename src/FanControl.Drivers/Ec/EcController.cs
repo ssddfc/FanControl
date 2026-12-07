@@ -161,6 +161,57 @@ public sealed class EcController
         return Result<int>.Fail(Error("FC-2004", "转速读数不一致，放弃本次采样"));
     }
 
+    /// <summary>读原始高低字节，供诊断校准用（不做事一致性校验）。</summary>
+    public Result<(byte Low, byte High)> ReadRpmBytes(int fan)
+    {
+        if (fan is not (0 or 1))
+        {
+            return Result<(byte Low, byte High)>.Fail(
+                Error("FC-2005", "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
+        }
+
+        byte lowCommand = fan == 0 ? (byte)0x18 : (byte)0x16;
+        byte highCommand = fan == 0 ? (byte)0x19 : (byte)0x17;
+
+        Result<byte> low = Exchange(0xD5, lowCommand, true);
+        if (!low.IsOk)
+        {
+            return Result<(byte Low, byte High)>.Fail(low.Error!);
+        }
+
+        Result<byte> high = Exchange(0xD5, highCommand, true);
+        if (!high.IsOk)
+        {
+            return Result<(byte Low, byte High)>.Fail(high.Error!);
+        }
+
+        return Result<(byte Low, byte High)>.Ok((low.Value, high.Value));
+    }
+
+    /// <summary>D7/D8：按 RPM 闭环（单位 100 RPM）。用于验证转速编码与高转速控制。</summary>
+    public Result<Unit> SetTargetRpm(int fan, int rpm)
+    {
+        if (fan is not (0 or 1))
+        {
+            return Result<Unit>.Fail(Error("FC-2005", "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
+        }
+
+        if (rpm is < 0 or > 16_000)
+        {
+            return Result<Unit>.Fail(Error("FC-2005", $"目标转速超出范围：{rpm}", ErrorSeverity.Rejected));
+        }
+
+        int units = (int)Math.Round(rpm / 100.0, MidpointRounding.AwayFromZero);
+        if (units > 255)
+        {
+            units = 255;
+        }
+
+        byte command = fan == 0 ? (byte)0xD7 : (byte)0xD8;
+        Result<byte> result = Exchange(command, (byte)units, expectsResponse: false);
+        return result.IsOk ? Result<Unit>.Ok(Unit.Value) : Result<Unit>.Fail(result.Error!);
+    }
+
     /// <summary>直接 PWM：raw 15–193（15 关闭，193 满速）。</summary>
     public Result<Unit> SetDutyRaw(int raw)
     {

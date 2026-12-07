@@ -30,16 +30,16 @@ public static class SensorMathTests
     }
 
     [Test]
-    public static void EcRpm_ConvertsCount()
+    public static void EcRpm_UsesRawValueAsRpm()
     {
-        Check.Equal(0, EcRpm.FromCount(0), "计数 0 表示停转");
-        Check.Equal(10781, EcRpm.FromCount(200), "2156250 / 200");
+        Check.Equal(0, EcRpm.FromCount(0), "0 表示停转");
+        Check.Equal(1868, EcRpm.FromCount(1868), "本机 EC 直接返回 RPM");
     }
 
     [Test]
     public static void EcRpm_RejectsImplausibleValue()
     {
-        Check.True(EcRpm.FromCount(1) is null, "超过 16000 RPM 应判为通信异常");
+        Check.True(EcRpm.FromCount(20_000) is null, "超过 16000 应判为通信异常");
     }
 
     [Test]
