@@ -22,11 +22,11 @@ public sealed class PawnIoClient : IDisposable
 
     private PawnIoClient(IntPtr handle) => _handle = handle;
 
-    public bool IsOpen => !_disposed && _handle != IntPtr.Zero && _handle != PawnIoInterop.InvalidHandle;
+    public bool IsOpen => !_disposed && _handle != IntPtr.Zero && _handle != NativeIo.InvalidHandle;
 
     public static Result<PawnIoClient> Open()
     {
-        IntPtr handle = PawnIoInterop.CreateFileW(
+        IntPtr handle = NativeIo.CreateFileW(
             DevicePath,
             GenericReadWrite,
             ShareReadWrite,
@@ -35,7 +35,7 @@ public sealed class PawnIoClient : IDisposable
             FileAttributeNormal,
             IntPtr.Zero);
 
-        if (handle == IntPtr.Zero || handle == PawnIoInterop.InvalidHandle)
+        if (handle == IntPtr.Zero || handle == NativeIo.InvalidHandle)
         {
             int win32 = Marshal.GetLastWin32Error();
             string message = win32 == 5
@@ -54,7 +54,7 @@ public sealed class PawnIoClient : IDisposable
             return Result<Unit>.Fail(new AppError("FC-5003", ErrorSeverity.Rejected, "PawnIO 模块内容为空"));
         }
 
-        bool ok = PawnIoInterop.DeviceIoControl(
+        bool ok = NativeIo.DeviceIoControl(
             _handle,
             PawnIoInterop.ControlCode(PawnIoInterop.IoctlLoadBinary),
             module,
@@ -100,7 +100,7 @@ public sealed class PawnIoClient : IDisposable
 
         byte[] output = new byte[Math.Max(1, outputLength) * PawnIoInterop.ArgSize];
 
-        bool ok = PawnIoInterop.DeviceIoControl(
+        bool ok = NativeIo.DeviceIoControl(
             _handle,
             PawnIoInterop.ControlCode(PawnIoInterop.IoctlExecute),
             input,
@@ -133,9 +133,9 @@ public sealed class PawnIoClient : IDisposable
         }
 
         _disposed = true;
-        if (_handle != IntPtr.Zero && _handle != PawnIoInterop.InvalidHandle)
+        if (_handle != IntPtr.Zero && _handle != NativeIo.InvalidHandle)
         {
-            PawnIoInterop.CloseHandle(_handle);
+            NativeIo.CloseHandle(_handle);
         }
 
         _handle = IntPtr.Zero;

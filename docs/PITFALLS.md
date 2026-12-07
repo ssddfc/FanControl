@@ -37,8 +37,8 @@
 
 - **症状**：`ioctl_pio_inb(0x6C)` 返回 `STATUS_ACCESS_DENIED`（或 `DEVICE_NOT_READY`，若没先 `select_slot`）。
 - **根因**：`LpcIO.p` 的 `is_port_allowed()` 只允许 Super I/O 端口与其 BAR；`LpcACPIEC.p` 硬编码 0x62/0x66。0x68/0x6C 不在任何允许集合内。
-- **做法**：见 `DECISIONS.md` ADR-006（需另找端口访问方案）。
-- **证据**：`LpcIO.p` L171–194、`LpcACPIEC.p` L21–23。
+- **做法**：见 `DECISIONS.md` ADR-006：MSR 走 PawnIO，EC 端口改走 inpoutx64。
+- **证据**：`LpcIO.p` L171–194、`LpcACPIEC.p` L21–23；2026-12-08 实机 `ioctl_pio_inb(0x6C)` 返回 Win32=5。
 
 ## P-06 · S2 · 自动化里拉 UAC 会被取消
 

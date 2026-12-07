@@ -76,6 +76,10 @@ public sealed class PawnIoModule : IDisposable
         return Result<byte>.Ok((byte)(result.Value[0] & 0xFF));
     }
 
+    /// <summary>调用任意导出函数，供探针/诊断使用；业务代码不要直接用。</summary>
+    public Result<long[]> Execute(string function, long[] args, int outputLength) =>
+        _client.Execute(function, args, outputLength);
+
     public Result<Unit> WritePort(ushort port, byte value)
     {
         Result<long[]> result = _client.Execute("ioctl_pio_outb", new long[] { port, value }, 0);

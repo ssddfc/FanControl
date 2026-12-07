@@ -39,15 +39,26 @@
 | | `ioctl_pio_inb(port)` / `ioctl_pio_outb(port,val)` | 端口读写 | **只允许** 0x2E/0x4E、0x25C/0x25D、以及 find_bars 找到的 8 字节 BAR；PCI 配置口 0xCF8–0xCFF 禁止 |
 | `LpcACPIEC.bin` | `ioctl_pio_read/write` | ACPI EC 端口读写 | **硬编码只允许 0x62/0x66** |
 
-### 2.3 结论（重要）
+### 2.3 结论（2026-12-08 实机确认）
 
-EC 风扇协议使用 **0x68（数据）/ 0x6C（命令与状态）**，上述三个模块**都无法访问**：
+EC 风扇协议使用 **0x68（数据）/ 0x6C（命令与状态）**，PawnIO 现有模块**无法访问**：
 
 - `LpcIO` 的 `is_port_allowed()` 不包含 0x68/0x6C（源码 `LpcIO.p` L171–194）；
-- `LpcACPIEC` 的 `is_port_allowed()` 只认 0x62/0x66（源码 `LpcACPIEC.p` L21–23）;
-- `IsaBridgeEC` 走 Super I/O MMIO，与固定 ISA 口无关。
+- 实机：提权运行 `ioctl_select_slot(0)` 成功，随后 `ioctl_pio_inb(0x6C)` 返回 **Win32=5（拒绝访问）**；
+- `LpcACPIEC` 硬编码只认 0x62/0x66；`IsaBridgeEC` 走 Super I/O MMIO。
 
-→ **PawnIO 现有官方模块只能覆盖 MSR（PL/温度），覆盖不了 EC 风扇控制。** 解决路径见 `DECISIONS.md` ADR-006。
+→ **MSR 走 PawnIO，EC 端口走 inpoutx64**（见 §2.4，决策见 ADR-006）。
+
+### 2.4 inpoutx64（EC 端口通道）
+
+| 项 | 值 |
+|---|---|
+| 设备 | `\\.\inpoutx64` |
+| 服务 | `inpoutx64`，`Start=3`（按需），需管理员 `sc start` |
+| 读字节 | IOCTL `0x9C402004`：输入 2 字节端口，输出 1 字节 |
+| 写字节 | IOCTL `0x9C402008`：输入 3 字节（端口+值），输出缓冲 ≥16 字节 |
+| 本机 | 已安装，SHA256 与参考项目验证值一致 |
+| 实测 | 提权下 `0x6C => 0x00`、`0x68 => 0x04`（EC 空闲，数值合理） |
 
 ## 3. EC 风扇协议（PM2，来自旧项目实测）
 
@@ -86,8 +97,10 @@ EC 风扇协议使用 **0x68（数据）/ 0x6C（命令与状态）**，上述�
 
 | 事项 | 状态 |
 |---|---|
-| PawnIO 设备路径、IOCTL、模块加载布局 | ✅ 源码核实（LHM 0.9.6+ / PawnIOLib） |
-| `IntelMSR` 读 MSR、写 0x610 白名单 | ✅ 模块源码核实，**待实机** |
-| `LpcIO` 访问 0x68/0x6C | ❌ 源码层已否定，**待实机复现 ACCESS_DENIED** |
+| PawnIO 设备路径、IOCTL、模块加载布局 | ✅ 源码核实 + 实机通过 |
+| `IntelMSR` 读 0x1B1/0x1A2 | ✅ 实机：TjMax=100，温度 52–54 °C |
+| `IntelMSR` 写 0x610 | ✅ 模块白名单允许，待实机写测 |
+| `LpcIO` 访问 0x68/0x6C | ❌ 实机 Win32=5（拒绝访问） |
+| `inpoutx64` 读 0x68/0x6C | ✅ 实机：0x6C=0x00、0x68=0x04 |
 | EC PM2 命令与 raw 范围 | ✅ 旧项目实机验证（BIOS 1.01） |
-| 本机 BIOS 1.00 是否同协议 | ⚠️ 待验证 |
+| 本机 BIOS 1.00 是否同协议 | ⚠️ 待验证（下一步发只读命令 E7/11、D5/16–19） |
