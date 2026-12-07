@@ -17,6 +17,7 @@ internal sealed class TrayApp : IDisposable
     private readonly ToolStripMenuItem _autoItem;
     private readonly ToolStripMenuItem _autostartItem;
     private MainForm? _mainForm;
+    private readonly SynchronizationContext? _uiContext = SynchronizationContext.Current;
 
     public TrayApp(RuntimeController runtime, ConfigLoadResult loaded, bool started, bool showUi = false)
     {
@@ -134,6 +135,17 @@ internal sealed class TrayApp : IDisposable
         }
 
         return SystemIcons.Shield;
+    }
+
+    public void ShowFromOtherInstance()
+    {
+        if (_uiContext is not null)
+        {
+            _uiContext.Post(_ => ShowMain(), null);
+            return;
+        }
+
+        ShowMain();
     }
 
     private void ShowMain()

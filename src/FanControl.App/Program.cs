@@ -7,6 +7,7 @@ using FanControl.Drivers.Logging;
 internal static class Program
 {
     private static RuntimeController? runtimeHolder;
+    private static EventWaitHandle? showSignal;
 
     [STAThread]
     private static int Main(string[] args)
@@ -24,11 +25,15 @@ internal static class Program
             Log("互斥体创建失败：" + ex.Message);
         }
 
+        showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\FanControl.Show", out _);
+
         if (!created)
         {
-            Log("已有实例在运行，退出");
+            Log("已有实例在运行，唤起主窗口");
+            showSignal.Set();
             mutex?.Dispose();
-            return 2;
+            showSignal.Dispose();
+            return 0;
         }
 
         try
@@ -102,6 +107,27 @@ internal static class Program
         try
         {
             using TrayApp tray = new(runtime, loaded, started, args.Contains("--show-ui"));
+            Thread watcher = new(() =>
+            {
+                while (true)
+                {
+                    showSignal?.WaitOne();
+                    try
+                    {
+                        tray.ShowFromOtherInstance();
+                    }
+                    catch (Exception ex)
+                    {
+                        FileLog.Warn("instance", "唤起主窗口失败：" + ex.Message);
+                    }
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "FanControl.SingleInstance",
+            };
+            watcher.Start();
+
             Log("托盘已创建，进入消息循环");
             Application.Run();
             Log("消息循环退出");
