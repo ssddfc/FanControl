@@ -1,27 +1,19 @@
 using FanControl.Abstractions;
 using FanControl.App.Ui;
-using FanControl.Domain;
 using FanControl.Drivers.Config;
 
 namespace FanControl.App;
 
-/// <summary>卡片化主窗口：状态卡 + 可交互曲线卡；窄窗口自动改为上下布局。</summary>
-internal sealed class MainForm : Form
+/// <summary>卡片化主窗口：状态 / 曲线 / PL / 日志；宽窗左右分栏，窄窗上下堆叠。</summary>
+internal sealed partial class MainForm : Form
 {
     private readonly RuntimeController _runtime;
     private readonly JsonConfigStore _store;
-    private readonly ComboBox _profiles = new();
-    private readonly Label _statusText = new();
-    private readonly CardPanel _statusCard = new();
-    private readonly CardPanel _curveCard = new();
-    private readonly CurveEditor _editor = new();
-    private readonly System.Windows.Forms.Timer _liveTimer;
-    private readonly Label _hint = new();
-    private readonly Label _applyState = new();
-    private readonly Label _title = new();
-
     private AppConfig _config;
     private string _editingProfile;
+    private readonly System.Windows.Forms.Timer _liveTimer;
+    private bool _syncing;
+    private string _lastLoggedState = string.Empty;
 
     public MainForm(RuntimeController runtime, ConfigLoadResult loaded)
     {
@@ -35,31 +27,32 @@ internal sealed class MainForm : Form
         BackColor = Color.FromArgb(244, 245, 247);
         Font = new Font("Microsoft YaHei UI", 9F);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(940, 620);
-        MinimumSize = new Size(620, 480);
+        ClientSize = new Size(980, 680);
+        MinimumSize = new Size(640, 560);
         StartPosition = FormStartPosition.CenterScreen;
         DoubleBuffered = true;
 
         BuildHeader();
         BuildStatusCard();
         BuildCurveCard();
-
-        Controls.Add(_statusCard);
-        Controls.Add(_curveCard);
+        BuildPowerCard();
+        BuildLogCard();
 
         _liveTimer = new System.Windows.Forms.Timer { Interval = 1000 };
         _liveTimer.Tick += (_, _) => RefreshLive();
         _liveTimer.Start();
 
         LoadProfileIntoEditor(_editingProfile);
-        Relayout();
+        AddLog("界面已加载");
         RefreshLive();
     }
 
-    protected override void OnLoad(EventArgs e)
+    protected override void OnShown(EventArgs e)
     {
-        base.OnLoad(e);
+        base.OnShown(e);
+        ClampToWorkingArea();
         Relayout();
+        BeginInvoke(new Action(Relayout));
     }
 
     protected override void OnResize(EventArgs e)
@@ -82,158 +75,83 @@ internal sealed class MainForm : Form
         base.OnFormClosing(e);
     }
 
-    private void BuildHeader()
+    private void ClampToWorkingArea()
     {
-        _title.Text = "FanControl";
-        _title.Font = new Font("Microsoft YaHei UI", 15F, FontStyle.Bold);
-        _title.AutoSize = true;
-        _title.ForeColor = Color.FromArgb(30, 32, 38);
-        Controls.Add(_title);
-
-        _profiles.DropDownStyle = ComboBoxStyle.DropDownList;
-        _profiles.Width = 150;
-        foreach (FanProfileConfig profile in _config.Profiles)
-        {
-            _profiles.Items.Add(profile.Name);
-        }
-
-        _profiles.SelectedIndex = Math.Max(0, _config.Profiles.FindIndex(p => p.Id == _config.ActiveProfile));
-        _profiles.SelectedIndexChanged += (_, _) =>
-        {
-            if (_profiles.SelectedIndex >= 0)
-            {
-                _editingProfile = _config.Profiles[_profiles.SelectedIndex].Id;
-                LoadProfileIntoEditor(_editingProfile);
-                _applyState.Text = "已切换方案（未应用）";
-            }
-        };
-
-        Controls.Add(_profiles);
+        Rectangle area = Screen.FromControl(this).WorkingArea;
+        int width = Math.Min(ClientSize.Width, area.Width - LogicalToDeviceUnits(60));
+        int height = Math.Min(ClientSize.Height, area.Height - LogicalToDeviceUnits(60));
+        ClientSize = new Size(Math.Max(MinimumSize.Width, width), Math.Max(MinimumSize.Height, height));
     }
-
-    private void BuildStatusCard()
-    {
-        _statusText.AutoSize = true;
-        _statusText.MaximumSize = new Size(320, 0);
-        _statusText.Margin = new Padding(0, 0, 0, 8);
-
-        FlowLayoutPanel flow = new()
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoSize = false,
-        };
-        flow.Controls.Add(_statusText);
-
-        _statusCard.Controls.Add(flow);
-        _statusCard.Padding = new Padding(18);
-    }
-
-    private void BuildCurveCard()
-    {
-        Label title = new()
-        {
-            Text = "风扇曲线",
-            Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold),
-            AutoSize = true,
-            Location = new Point(18, 14),
-            ForeColor = Color.FromArgb(30, 32, 38),
-        };
-
-        _hint.Text = "点击添加 · 拖动调整 · 右键删除 · 悬停看坐标";
-        _hint.AutoSize = true;
-        _hint.ForeColor = Color.FromArgb(120, 122, 132);
-
-        Button apply = new() { Text = "应用", Width = 76, Height = 28 };
-        Button revert = new() { Text = "撤销", Width = 76, Height = 28 };
-        Button auto = new() { Text = "恢复自动", Width = 92, Height = 28 };
-
-        apply.Click += (_, _) => ApplyEditedCurve();
-        revert.Click += (_, _) =>
-        {
-            LoadProfileIntoEditor(_editingProfile);
-            _applyState.Text = "已撤销未应用的修改";
-        };
-        auto.Click += (_, _) =>
-        {
-            _runtime.RestoreAuto();
-            _applyState.Text = "已恢复自动，曲线暂停";
-            RefreshLive();
-        };
-
-        FlowLayoutPanel buttons = new()
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            Padding = new Padding(0, 4, 0, 0),
-        };
-        buttons.Controls.Add(auto);
-        buttons.Controls.Add(revert);
-        buttons.Controls.Add(apply);
-
-        _applyState.AutoSize = true;
-        _applyState.ForeColor = Color.FromArgb(110, 112, 122);
-        _applyState.Text = string.Empty;
-
-        _editor.Dock = DockStyle.Fill;
-        _editor.PointsChanged += (_, _) => _applyState.Text = "有未应用的修改";
-
-        Panel footer = new() { Dock = DockStyle.Bottom, Height = 40 };
-        footer.Controls.Add(buttons);
-        footer.Controls.Add(_applyState);
-
-        Panel head = new() { Dock = DockStyle.Top, Height = 58 };
-        head.Controls.Add(title);
-        head.Controls.Add(_hint);
-
-        _curveCard.Controls.Add(_editor);
-        _curveCard.Controls.Add(footer);
-        _curveCard.Controls.Add(head);
-        _curveCard.Padding = new Padding(10, 6, 10, 6);
-    }
-
     private void Relayout()
     {
-        if (Width <= 0 || Height <= 0)
+        if (Width <= 0 || Height <= 0 || !IsHandleCreated)
         {
             return;
         }
 
         int pad = LogicalToDeviceUnits(16);
-        int header = LogicalToDeviceUnits(48);
-        int gap = LogicalToDeviceUnits(14);
+        int gap = LogicalToDeviceUnits(12);
+        int header = LogicalToDeviceUnits(52);
         int width = ClientSize.Width;
         int height = ClientSize.Height;
 
         _title.Location = new Point(pad, LogicalToDeviceUnits(10));
+        _enableCheck.Location = new Point(pad + LogicalToDeviceUnits(150), LogicalToDeviceUnits(16));
         _profiles.Location = new Point(width - _profiles.Width - pad, LogicalToDeviceUnits(16));
-        _hint.Location = new Point(LogicalToDeviceUnits(18) + TextRenderer.MeasureText("风扇曲线", new Font("Microsoft YaHei UI", 11F, FontStyle.Bold)).Width + 10, LogicalToDeviceUnits(18));
 
-        bool wide = width >= LogicalToDeviceUnits(820);
+        double scale = DeviceDpi / 96.0;
+        bool wide = width / scale >= 900;
         if (wide)
         {
-            int statusWidth = LogicalToDeviceUnits(300);
-            _statusCard.Bounds = new Rectangle(pad, header, statusWidth, height - header - pad);
-            _curveCard.Bounds = new Rectangle(pad + statusWidth + gap, header, width - statusWidth - gap - pad * 2, height - header - pad);
+            int leftWidth = LogicalToDeviceUnits(320);
+            int body = height - header - pad;
+            int statusHeight = LogicalToDeviceUnits(176);
+            int powerHeight = LogicalToDeviceUnits(196);
+
+            _statusCard.Bounds = new Rectangle(pad, header, leftWidth, statusHeight);
+            _powerCard.Bounds = new Rectangle(pad, header + statusHeight + gap, leftWidth, powerHeight);
+            _logCard.Bounds = new Rectangle(pad, header + statusHeight + powerHeight + gap * 2,
+                leftWidth, Math.Max(LogicalToDeviceUnits(120), body - statusHeight - powerHeight - gap * 2));
+
+            int curveX = pad + leftWidth + gap;
+            _curveCard.Bounds = new Rectangle(curveX, header, width - curveX - pad, body);
         }
         else
         {
-            int statusHeight = LogicalToDeviceUnits(176);
-            _statusCard.Bounds = new Rectangle(pad, header, width - pad * 2, statusHeight);
-            _curveCard.Bounds = new Rectangle(pad, header + statusHeight + gap, width - pad * 2, height - header - statusHeight - gap - pad);
+            int y = header;
+            int statusHeight = LogicalToDeviceUnits(120);
+            _statusCard.Bounds = new Rectangle(pad, y, width - pad * 2, statusHeight);
+            y += statusHeight + gap;
+
+            int reserve = LogicalToDeviceUnits(120) + LogicalToDeviceUnits(70) + gap * 2 + pad;
+            int curveHeight = Math.Max(LogicalToDeviceUnits(170),
+                (int)((height - y - reserve) * 0.58));
+            _curveCard.Bounds = new Rectangle(pad, y, width - pad * 2, curveHeight);
+            y += curveHeight + gap;
+
+            int powerHeight = LogicalToDeviceUnits(120);
+            _powerCard.Bounds = new Rectangle(pad, y, width - pad * 2, powerHeight);
+            y += powerHeight + gap;
+
+            _logCard.Bounds = new Rectangle(pad, y, width - pad * 2,
+                Math.Max(LogicalToDeviceUnits(70), height - y - pad));
         }
 
-        _hint.Location = new Point(LogicalToDeviceUnits(20) + LogicalToDeviceUnits(64), LogicalToDeviceUnits(20));
+        _statusCard.BringToFront();
+        _powerCard.BringToFront();
+        _logCard.BringToFront();
+        _curveCard.BringToFront();
     }
 
     private void RefreshLive()
     {
         SystemSnapshot snapshot = _runtime.Snapshot;
+        string state = snapshot.State.ToString();
         string profile = _runtime.ActiveProfile ?? "未控制";
+
         _statusText.Text =
-            $"状态：{snapshot.State}（{profile}）\n" +
+            $"状态：{state}\n" +
+            $"方案：{profile}\n" +
             $"CPU：{(snapshot.CpuCelsius is { } c ? $"{c:0.0} °C" : "-")}\n" +
             $"风扇：{(snapshot.Fan0Rpm?.ToString() ?? "-")} / {(snapshot.Fan1Rpm?.ToString() ?? "-")} RPM\n" +
             $"目标：{(snapshot.TargetFan0Rpm?.ToString() ?? "-")} / {(snapshot.TargetFan1Rpm?.ToString() ?? "-")} RPM\n" +
@@ -243,61 +161,43 @@ internal sealed class MainForm : Form
         {
             _editor.SetLive(celsius, snapshot.TargetFan0Rpm);
         }
+
+        _syncing = true;
+        _enableCheck.Checked = _runtime.ActiveProfile is not null;
+        _syncing = false;
+
+        if (state != _lastLoggedState)
+        {
+            if (_lastLoggedState.Length > 0)
+            {
+                AddLog($"状态变为 {state}：{snapshot.Message ?? "无消息"}");
+            }
+
+            _lastLoggedState = state;
+        }
+
+        if (snapshot.Message is not null && state is "Degraded" or "SafeMode")
+        {
+            AddLog(snapshot.Message);
+        }
     }
 
-    private void LoadProfileIntoEditor(string profileId)
+    private void ToggleEnableView(bool enabled)
     {
-        FanProfileConfig? profile = _config.Profiles.FirstOrDefault(p => p.Id == profileId);
-        if (profile is null)
+        if (_syncing)
         {
             return;
         }
 
-        _editor.SetPoints(profile.Curve);
-        _applyState.Text = string.Empty;
-    }
-
-    private void ApplyEditedCurve()
-    {
-        List<FanCurvePointConfig> points = _editor.GetPoints().ToList();
-        bool ok = FanCurve.TryCreate(
-            points.Select(p => new FanCurvePoint(p.Celsius, p.Rpm)),
-            out _,
-            out string? error);
-
-        if (!ok)
-        {
-            _applyState.Text = "曲线无效：" + error;
-            return;
-        }
-
-        int index = _config.Profiles.FindIndex(p => p.Id == _editingProfile);
-        if (index < 0)
-        {
-            _applyState.Text = "找不到方案";
-            return;
-        }
-
-        List<FanProfileConfig> profiles = new(_config.Profiles);
-        profiles[index] = profiles[index] with { Curve = points };
-        AppConfig updated = _config with { Profiles = profiles };
-
-        Result<Unit> saved = _store.Save(updated);
-        if (!saved.IsOk)
-        {
-            _applyState.Text = "保存失败：" + saved.Error!.Message;
-            return;
-        }
-
-        _config = updated;
-        if (_editingProfile == _runtime.ActiveProfile)
+        if (enabled)
         {
             bool started = _runtime.StartProfile(_editingProfile);
-            _applyState.Text = started ? "已应用并热更新" : "已保存，重启控制失败：" + _runtime.Status;
+            AddLog(started ? $"已启用风扇控制：{_editingProfile}" : "启用失败：" + _runtime.Status);
         }
         else
         {
-            _applyState.Text = "已保存（该方案未激活）";
+            _runtime.RestoreAuto();
+            AddLog("已停用风扇控制，恢复固件自动");
         }
 
         RefreshLive();
