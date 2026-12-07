@@ -1,27 +1,39 @@
 using FanControl.Abstractions;
+using FanControl.Domain;
 
 namespace FanControl.Engine;
 
 /// <summary>
-/// 只读监控引擎：每秒采样温度与风扇状态，发布不可变快照。
-/// 控制循环在自己的线程里跑，UI 关闭也不受影响；测试直接调 <see cref="Tick"/>，不需要线程。
+/// 监控 + 可选闭环控制引擎。
+/// 只读模式（curve = null）：每秒采样并发布快照。
+/// 控制模式（传入曲线）：温度 → 曲线 → 限幅（峰值上限）→ 限速 → D7/D8 → 读回；
+/// 写入失败或连续读失败时立即恢复自动并进入 SafeMode。
 /// </summary>
 public sealed class ControlEngine : IControlEngine
 {
     private const int DegradeAfter = 3;
     private const int SafeModeAfter = 10;
+    private const double TemperatureAlpha = 0.3;
 
     private readonly ITemperatureSource _temperature;
     private readonly IFanController _fans;
     private readonly IClock _clock;
     private readonly ILog _log;
     private readonly TimeSpan _interval;
+    private readonly FanCurve? _curve;
+    private readonly FanRampLimiter _ramp0;
+    private readonly FanRampLimiter _ramp1;
     private readonly CancellationTokenSource _cts = new();
 
     private Thread? _thread;
     private int _temperatureFailures;
     private int _fanFailures;
     private double? _lastCelsius;
+    private double? _smoothedCelsius;
+    private int _lastAppliedFan0 = -1;
+    private int _lastAppliedFan1 = -1;
+    private bool _controlEngaged;
+    private DateTimeOffset _lastTick = DateTimeOffset.MinValue;
     private SystemSnapshot _snapshot;
     private EngineState _lastLoggedState = EngineState.Stopped;
     private bool _disposed;
@@ -31,13 +43,18 @@ public sealed class ControlEngine : IControlEngine
         IFanController fans,
         IClock clock,
         ILog? log = null,
-        TimeSpan? interval = null)
+        TimeSpan? interval = null,
+        FanCurve? curve = null,
+        int maxRampRpmPerSecond = 800)
     {
         _temperature = temperature;
         _fans = fans;
         _clock = clock;
         _log = log ?? NullLog.Instance;
         _interval = interval ?? TimeSpan.FromSeconds(1);
+        _curve = curve;
+        _ramp0 = new FanRampLimiter(maxRampRpmPerSecond);
+        _ramp1 = new FanRampLimiter(maxRampRpmPerSecond);
         _snapshot = new SystemSnapshot(clock.Now, null, null, null, null, EngineState.Stopped, null);
     }
 
@@ -69,6 +86,13 @@ public sealed class ControlEngine : IControlEngine
         _cts.Cancel();
         _thread?.Join(TimeSpan.FromSeconds(2));
         _thread = null;
+
+        if (_controlEngaged)
+        {
+            _controlEngaged = false;
+            _fans.RestoreAuto();
+        }
+
         Publish(new SystemSnapshot(
             _clock.Now, _lastCelsius, null, null, null, EngineState.Stopped, null));
     }
@@ -77,6 +101,11 @@ public sealed class ControlEngine : IControlEngine
     public SystemSnapshot Tick()
     {
         DateTimeOffset now = _clock.Now;
+        double elapsedSeconds = _lastTick == DateTimeOffset.MinValue
+            ? _interval.TotalSeconds
+            : Math.Max(0.05, (now - _lastTick).TotalSeconds);
+        _lastTick = now;
+
         Result<Temperature> temperature = _temperature.Read();
         Result<FanState> fans = _fans.Read();
 
@@ -84,6 +113,9 @@ public sealed class ControlEngine : IControlEngine
         {
             _temperatureFailures = 0;
             _lastCelsius = temperature.Value.Celsius;
+            _smoothedCelsius = _smoothedCelsius is null
+                ? temperature.Value.Celsius
+                : _smoothedCelsius.Value + (TemperatureAlpha * (temperature.Value.Celsius - _smoothedCelsius.Value));
         }
         else
         {
@@ -122,6 +154,60 @@ public sealed class ControlEngine : IControlEngine
             message = fans.Error!.ToString();
         }
 
+        int? target0 = null;
+        int? target1 = null;
+
+        if (_curve is not null && temperature.IsOk && state != EngineState.SafeMode)
+        {
+            double controlCelsius = _smoothedCelsius ?? temperature.Value.Celsius;
+            double desired = _curve.Evaluate(controlCelsius);
+            int want0 = FanLimits.Clamp(0, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
+            int want1 = FanLimits.Clamp(1, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
+            int next0 = _ramp0.Next(want0, elapsedSeconds);
+            int next1 = _ramp1.Next(want1, elapsedSeconds);
+            target0 = next0;
+            target1 = next1;
+
+            bool changed = Math.Abs(next0 - _lastAppliedFan0) >= 50 || Math.Abs(next1 - _lastAppliedFan1) >= 50;
+            if (changed)
+            {
+                Result<Unit> write0 = _fans.SetTargetRpm(0, next0);
+                Result<Unit> write1 = write0.IsOk
+                    ? _fans.SetTargetRpm(1, next1)
+                    : Result<Unit>.Fail(write0.Error!);
+
+                if (write0.IsOk && write1.IsOk)
+                {
+                    _lastAppliedFan0 = next0;
+                    _lastAppliedFan1 = next1;
+                    _controlEngaged = true;
+                }
+                else
+                {
+                    Result<Unit> restore = _fans.RestoreAuto();
+                    _controlEngaged = false;
+                    _lastAppliedFan0 = -1;
+                    _lastAppliedFan1 = -1;
+                    target0 = null;
+                    target1 = null;
+                    state = EngineState.SafeMode;
+                    message = "写入目标转速失败，已交还固件自动"
+                        + (restore.IsOk ? string.Empty : $"（恢复失败：{restore.Error}）");
+                    _log.Write(LogLevel.Error, "engine", message);
+                }
+            }
+        }
+
+        if (state == EngineState.SafeMode && _controlEngaged)
+        {
+            _fans.RestoreAuto();
+            _controlEngaged = false;
+            _lastAppliedFan0 = -1;
+            _lastAppliedFan1 = -1;
+            target0 = null;
+            target1 = null;
+        }
+
         SystemSnapshot snapshot = new(
             now,
             temperature.IsOk ? temperature.Value.Celsius : _lastCelsius,
@@ -129,7 +215,9 @@ public sealed class ControlEngine : IControlEngine
             fans.IsOk ? fans.Value.Fan1Rpm : null,
             fans.IsOk ? fans.Value.Mode : null,
             state,
-            message);
+            message,
+            target0,
+            target1);
 
         Publish(snapshot);
         return snapshot;

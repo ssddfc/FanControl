@@ -18,6 +18,10 @@ public interface IFanController
     Result<Unit> Initialize();
 
     Result<FanState> Read();
+
+    Result<Unit> SetTargetRpm(int fan, int rpm);
+
+    Result<Unit> RestoreAuto();
 }
 
 public enum EngineState
@@ -36,7 +40,9 @@ public sealed record SystemSnapshot(
     int? Fan1Rpm,
     byte? EcMode,
     EngineState State,
-    string? Message)
+    string? Message,
+    int? TargetFan0Rpm = null,
+    int? TargetFan1Rpm = null)
 {
     public bool IsHealthy => State == EngineState.Monitoring;
 }

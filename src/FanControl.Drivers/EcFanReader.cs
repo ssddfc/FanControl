@@ -34,4 +34,8 @@ public sealed class EcFanReader : IFanController
 
         return Result<FanState>.Ok(new FanState(fan0.Value, fan1.Value, mode.Value));
     }
+
+    public Result<Unit> SetTargetRpm(int fan, int rpm) => _ec.SetTargetRpm(fan, rpm);
+
+    public Result<Unit> RestoreAuto() => _ec.RestoreAuto();
 }

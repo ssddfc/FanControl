@@ -59,6 +59,15 @@ tools/PawnIoProbe
   → 控制台 + 退出码
 ```
 
+闭环控制（`ControlEngine` 传入曲线时启用）：
+
+```
+温度采样 → EMA(α=0.3) → FanCurve 插值 → FanLimits clamp(7163/6933)
+        → FanRampLimiter(800 RPM/s) → D7/D8 下发 → 下一拍读回
+        → 写入失败：立即 D5/10 恢复自动 + SafeMode
+        → 连续读失败：3 次降级、10 次安全模式（同样恢复自动）
+```
+
 这条链路就是后续所有功能的模板：端口接口 → 驱动实现 → 领域计算 → 调用方。
 
 ## 6. 文件预算

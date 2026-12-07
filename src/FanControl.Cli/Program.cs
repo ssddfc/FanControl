@@ -77,6 +77,7 @@ int exitCode = command switch
     "sweep" => Sweep(values, seconds, confirmed),
     "rpm-test" => RpmTest(rpmTarget, seconds, confirmed),
     "target" => TargetTest(rpmTarget, seconds, confirmed),
+    "control" => ControlTest(duration, confirmed),
     "loadtest" => LoadTest(duration, confirmed),
     _ => Usage(),
 };
@@ -111,6 +112,8 @@ int Usage()
     Console.WriteLine("      满核负载 + 自动模式下监测功耗/温度/转速，输出 CSV 与峰值");
     Console.WriteLine("  fanctl target --rpm 9000 [--seconds N] [--yes] [--out <文件>]");
     Console.WriteLine("      按 7163/6933 硬上限限幅后下发目标转速，验证不会超峰");
+    Console.WriteLine("  fanctl control [--duration N] [--yes] [--out <文件>]");
+    Console.WriteLine("      闭环控制：温度 → 曲线 → 限幅 → 限速 → D7/D8，观察跟踪后恢复自动");
     return 64;
 }
 
@@ -332,6 +335,92 @@ int TargetTest(int rpm, int holdSeconds, bool confirmed)
 
     bool withinLimits = max0 <= FanLimits.MaxFan0Rpm + 50 && max1 <= FanLimits.MaxFan1Rpm + 50;
     return withinLimits ? 0 : 4;
+}
+
+int ControlTest(int seconds, bool confirmed)
+{
+    fileLines = new List<string>();
+
+    if (seconds is < 5 or > 600)
+    {
+        Write($"--duration 必须在 5–600：{seconds}");
+        return 64;
+    }
+
+    if (!confirmed)
+    {
+        Write($"[dry-run] 闭环控制 {seconds}s：温度 → 曲线 → 限幅(7163/6933) → 限速(800 RPM/s) → D7/D8，退出时恢复自动。");
+        Write("加 --yes 执行。");
+        return 0;
+    }
+
+    bool curveOk = FanCurve.TryCreate(
+        new[]
+        {
+            new FanCurvePoint(40, 1500),
+            new FanCurvePoint(55, 3000),
+            new FanCurvePoint(70, 5500),
+            new FanCurvePoint(85, 7000),
+            new FanCurvePoint(100, 7163),
+        },
+        out FanCurve? curve,
+        out string? curveError);
+
+    if (!curveOk || curve is null)
+    {
+        Write($"曲线无效：{curveError}");
+        return 3;
+    }
+
+    Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
+    if (!temperature.IsOk)
+    {
+        Write($"温度源不可用：{temperature.Error}");
+        return 3;
+    }
+
+    using CpuTemperatureSource source = temperature.Value;
+
+    Result<InpOutClient> port = InpOutClient.Open();
+    if (!port.IsOk)
+    {
+        Write($"驱动不可用：{port.Error}");
+        return 3;
+    }
+
+    using InpOutClient client = port.Value;
+    SystemClock clock = new();
+    EcFanReader fans = new(new InpOutPortIo(client), clock);
+    using ControlEngine engine = new(source, fans, clock, NullLog.Instance, TimeSpan.FromSeconds(1), curve);
+
+    Result<Unit> started = engine.Start();
+    if (!started.IsOk)
+    {
+        Write($"启动失败：{started.Error}");
+        return 3;
+    }
+
+    SystemSnapshot last = engine.Snapshot;
+    try
+    {
+        for (int i = 1; i <= seconds; i++)
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(1));
+            SystemSnapshot snapshot = engine.Snapshot;
+            string target = snapshot.TargetFan0Rpm is { } t ? $"{t} RPM" : "-";
+            string rpm = snapshot.Fan0Rpm is { } r ? $"{r} RPM" : "-";
+            Write($"t+{i,2}s  {snapshot.State,-10} 温度 {(snapshot.CpuCelsius is { } c ? $"{c:0.0}" : "-"),5} °C  目标 {target,9}  实测 {rpm,9}");
+        }
+    }
+    finally
+    {
+        last = engine.Snapshot;
+        engine.Stop();
+    }
+
+    Thread.Sleep(TimeSpan.FromSeconds(2));
+    Write($"已停止并恢复自动；停止前实测 {last.Fan0Rpm?.ToString() ?? "-"} RPM");
+    return 0;
 }
 
 int LoadTest(int durationSeconds, bool confirmedLoad)
