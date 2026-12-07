@@ -31,12 +31,10 @@ internal sealed partial class MainForm
         _title.Font = new Font("Microsoft YaHei UI", 15F, FontStyle.Bold);
         _title.AutoSize = true;
         _title.ForeColor = Color.FromArgb(30, 32, 38);
-        Controls.Add(_title);
 
         _enableCheck.Text = "启用风扇控制";
         _enableCheck.AutoSize = true;
         _enableCheck.CheckedChanged += (_, _) => ToggleEnableView(_enableCheck.Checked);
-        Controls.Add(_enableCheck);
 
         _profiles.DropDownStyle = ComboBoxStyle.DropDownList;
         _profiles.Width = LogicalToDeviceUnits(140);
@@ -58,7 +56,6 @@ internal sealed partial class MainForm
             _applyState.Text = "已切换方案（未应用）";
             AddLog($"切换到方案 {_editingProfile}（未应用）");
         };
-        Controls.Add(_profiles);
     }
 
     private void BuildStatusCard()
@@ -76,7 +73,6 @@ internal sealed partial class MainForm
 
         _statusCard.Padding = new Padding(LogicalToDeviceUnits(18));
         _statusCard.Controls.Add(flow);
-        Controls.Add(_statusCard);
     }
 
     private void BuildCurveCard()
@@ -141,7 +137,6 @@ internal sealed partial class MainForm
 
         _curveCard.Padding = new Padding(LogicalToDeviceUnits(14));
         _curveCard.Controls.Add(layout);
-        Controls.Add(_curveCard);
     }
 
     private void BuildPowerCard()
@@ -207,7 +202,6 @@ internal sealed partial class MainForm
 
         _powerCard.Padding = new Padding(LogicalToDeviceUnits(14));
         _powerCard.Controls.Add(layout);
-        Controls.Add(_powerCard);
     }
 
     private void BuildLogCard()
@@ -230,7 +224,6 @@ internal sealed partial class MainForm
         _logCard.Padding = new Padding(LogicalToDeviceUnits(14));
         _logCard.Controls.Add(_logList);
         _logCard.Controls.Add(title);
-        Controls.Add(_logCard);
     }
 
     private Control Field(string caption, NumericUpDown input)

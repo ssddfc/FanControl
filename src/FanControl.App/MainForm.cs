@@ -4,7 +4,7 @@ using FanControl.Drivers.Config;
 
 namespace FanControl.App;
 
-/// <summary>卡片化主窗口：状态 / 曲线 / PL / 日志；宽窗左右分栏，窄窗上下堆叠。</summary>
+/// <summary>卡片化主窗口：TableLayoutPanel 网格布局，宽屏两列、窄屏单列，矮屏可滚动。</summary>
 internal sealed partial class MainForm : Form
 {
     private readonly RuntimeController _runtime;
@@ -14,6 +14,12 @@ internal sealed partial class MainForm : Form
     private readonly System.Windows.Forms.Timer _liveTimer;
     private bool _syncing;
     private string _lastLoggedState = string.Empty;
+
+    private readonly TableLayoutPanel _root = new();
+    private readonly TableLayoutPanel _header = new();
+    private readonly TableLayoutPanel _body = new();
+    private readonly TableLayoutPanel _leftStack = new();
+    private bool? _wide;
 
     public MainForm(RuntimeController runtime, ConfigLoadResult loaded)
     {
@@ -28,15 +34,17 @@ internal sealed partial class MainForm : Form
         Font = new Font("Microsoft YaHei UI", 9F);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(980, 680);
-        MinimumSize = new Size(640, 560);
+        MinimumSize = new Size(560, 480);
         StartPosition = FormStartPosition.CenterScreen;
-        DoubleBuffered = true;
+        AutoScroll = true;
 
         BuildHeader();
         BuildStatusCard();
         BuildCurveCard();
         BuildPowerCard();
         BuildLogCard();
+
+        BuildLayout();
 
         _liveTimer = new System.Windows.Forms.Timer { Interval = 1000 };
         _liveTimer.Tick += (_, _) => RefreshLive();
@@ -50,15 +58,16 @@ internal sealed partial class MainForm : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        ClampToWorkingArea();
-        Relayout();
-        BeginInvoke(new Action(Relayout));
+        ApplyBreakpoint(force: true);
     }
 
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        Relayout();
+        if (IsHandleCreated)
+        {
+            ApplyBreakpoint(force: false);
+        }
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -75,72 +84,113 @@ internal sealed partial class MainForm : Form
         base.OnFormClosing(e);
     }
 
-    private void ClampToWorkingArea()
+    private void BuildLayout()
     {
-        Rectangle area = Screen.FromControl(this).WorkingArea;
-        int width = Math.Min(ClientSize.Width, area.Width - LogicalToDeviceUnits(60));
-        int height = Math.Min(ClientSize.Height, area.Height - LogicalToDeviceUnits(60));
-        ClientSize = new Size(Math.Max(MinimumSize.Width, width), Math.Max(MinimumSize.Height, height));
+        _root.Dock = DockStyle.Fill;
+        _root.ColumnCount = 1;
+        _root.RowCount = 2;
+        _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _root.Padding = new Padding(LogicalToDeviceUnits(16), LogicalToDeviceUnits(10),
+            LogicalToDeviceUnits(16), LogicalToDeviceUnits(16));
+
+        _header.Dock = DockStyle.Fill;
+        _header.AutoSize = true;
+        _header.ColumnCount = 4;
+        _header.RowCount = 1;
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(10));
+
+        _title.Margin = new Padding(0, 0, LogicalToDeviceUnits(18), 0);
+        _enableCheck.Margin = new Padding(0, 0, 0, 0);
+        _enableCheck.Anchor = AnchorStyles.Left;
+        _profiles.Anchor = AnchorStyles.Right;
+
+        _header.Controls.Add(_title, 0, 0);
+        _header.Controls.Add(_enableCheck, 1, 0);
+        _header.Controls.Add(new Panel { Dock = DockStyle.Fill }, 2, 0);
+        _header.Controls.Add(_profiles, 3, 0);
+
+        _body.Dock = DockStyle.Fill;
+        _body.ColumnCount = 2;
+        _body.RowCount = 1;
+
+        _leftStack.Dock = DockStyle.Fill;
+        _leftStack.ColumnCount = 1;
+        _leftStack.RowCount = 3;
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        _root.Controls.Add(_header, 0, 0);
+        _root.Controls.Add(_body, 0, 1);
+        Controls.Add(_root);
     }
-    private void Relayout()
+
+    private void ApplyBreakpoint(bool force)
     {
-        if (Width <= 0 || Height <= 0 || !IsHandleCreated)
+        double scale = DeviceDpi / 96.0;
+        bool wide = ClientSize.Width / scale >= 900;
+        if (!force && _wide == wide)
         {
             return;
         }
 
-        int pad = LogicalToDeviceUnits(16);
-        int gap = LogicalToDeviceUnits(12);
-        int header = LogicalToDeviceUnits(52);
-        int width = ClientSize.Width;
-        int height = ClientSize.Height;
+        _wide = wide;
+        _body.SuspendLayout();
+        _body.Controls.Clear();
+        _leftStack.Controls.Clear();
+        _body.ColumnStyles.Clear();
+        _body.RowStyles.Clear();
 
-        _title.Location = new Point(pad, LogicalToDeviceUnits(10));
-        _enableCheck.Location = new Point(pad + LogicalToDeviceUnits(150), LogicalToDeviceUnits(16));
-        _profiles.Location = new Point(width - _profiles.Width - pad, LogicalToDeviceUnits(16));
-
-        double scale = DeviceDpi / 96.0;
-        bool wide = width / scale >= 900;
         if (wide)
         {
-            int leftWidth = LogicalToDeviceUnits(320);
-            int body = height - header - pad;
-            int statusHeight = LogicalToDeviceUnits(176);
-            int powerHeight = LogicalToDeviceUnits(196);
+            _body.ColumnCount = 2;
+            _body.RowCount = 1;
+            _body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+            _body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
+            _body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            _statusCard.Bounds = new Rectangle(pad, header, leftWidth, statusHeight);
-            _powerCard.Bounds = new Rectangle(pad, header + statusHeight + gap, leftWidth, powerHeight);
-            _logCard.Bounds = new Rectangle(pad, header + statusHeight + powerHeight + gap * 2,
-                leftWidth, Math.Max(LogicalToDeviceUnits(120), body - statusHeight - powerHeight - gap * 2));
+            _leftStack.ColumnCount = 1;
+            _leftStack.RowCount = 3;
+            _leftStack.RowStyles.Clear();
+            _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            int curveX = pad + leftWidth + gap;
-            _curveCard.Bounds = new Rectangle(curveX, header, width - curveX - pad, body);
+            _leftStack.Controls.Add(_statusCard, 0, 0);
+            _leftStack.Controls.Add(_powerCard, 0, 1);
+            _leftStack.Controls.Add(_logCard, 0, 2);
+            _body.Controls.Add(_leftStack, 0, 0);
+            _body.Controls.Add(_curveCard, 1, 0);
+            _body.Margin = Padding.Empty;
         }
         else
         {
-            int y = header;
-            int statusHeight = LogicalToDeviceUnits(120);
-            _statusCard.Bounds = new Rectangle(pad, y, width - pad * 2, statusHeight);
-            y += statusHeight + gap;
+            _body.ColumnCount = 1;
+            _body.RowCount = 4;
+            _body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            _body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            _body.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+            _body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            _body.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+            _body.Margin = Padding.Empty;
 
-            int reserve = LogicalToDeviceUnits(120) + LogicalToDeviceUnits(70) + gap * 2 + pad;
-            int curveHeight = Math.Max(LogicalToDeviceUnits(170),
-                (int)((height - y - reserve) * 0.58));
-            _curveCard.Bounds = new Rectangle(pad, y, width - pad * 2, curveHeight);
-            y += curveHeight + gap;
+            _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(200));
+            _logCard.MinimumSize = new Size(0, LogicalToDeviceUnits(90));
 
-            int powerHeight = LogicalToDeviceUnits(120);
-            _powerCard.Bounds = new Rectangle(pad, y, width - pad * 2, powerHeight);
-            y += powerHeight + gap;
-
-            _logCard.Bounds = new Rectangle(pad, y, width - pad * 2,
-                Math.Max(LogicalToDeviceUnits(70), height - y - pad));
+            _body.Controls.Add(_statusCard, 0, 0);
+            _body.Controls.Add(_curveCard, 0, 1);
+            _body.Controls.Add(_powerCard, 0, 2);
+            _body.Controls.Add(_logCard, 0, 3);
         }
 
-        _statusCard.BringToFront();
-        _powerCard.BringToFront();
-        _logCard.BringToFront();
-        _curveCard.BringToFront();
+        _body.ResumeLayout(true);
+        _root.PerformLayout();
     }
 
     private void RefreshLive()
@@ -166,15 +216,12 @@ internal sealed partial class MainForm : Form
         _enableCheck.Checked = _runtime.ActiveProfile is not null;
         _syncing = false;
 
-        if (state != _lastLoggedState)
+        if (state != _lastLoggedState && _lastLoggedState.Length > 0)
         {
-            if (_lastLoggedState.Length > 0)
-            {
-                AddLog($"状态变为 {state}：{snapshot.Message ?? "无消息"}");
-            }
-
-            _lastLoggedState = state;
+            AddLog($"状态变为 {state}：{snapshot.Message ?? "无消息"}");
         }
+
+        _lastLoggedState = state;
 
         if (snapshot.Message is not null && state is "Degraded" or "SafeMode")
         {
