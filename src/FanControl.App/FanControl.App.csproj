@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>FanControl.App</RootNamespace>
+    <AssemblyName>FanControl</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FanControl.Abstractions\FanControl.Abstractions.csproj" />
+    <ProjectReference Include="..\FanControl.Domain\FanControl.Domain.csproj" />
+    <ProjectReference Include="..\FanControl.Drivers\FanControl.Drivers.csproj" />
+    <ProjectReference Include="..\FanControl.Engine\FanControl.Engine.csproj" />
+  </ItemGroup>
+</Project>

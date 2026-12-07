@@ -14,6 +14,17 @@ tools\install-pawnio.cmd    # 安装 PawnIO（需要管理员）
 tools\doctor.cmd            # 硬件自检（自动请求管理员）
 ```
 
+## 常驻使用
+
+```powershell
+src\FanControl.App\bin\Debug\net10.0-windows\FanControl.exe --tray
+FanControl.exe --install-autostart    # 登录自启（计划任务，最高权限，无 UAC）
+FanControl.exe --remove-autostart
+```
+
+托盘图标右键：状态、方案切换、恢复自动、开机自启、打开配置目录、退出。
+启动阶段记录在 `%LOCALAPPDATA%\FanControl\startup.log`。
+
 ## 自定义曲线
 
 ```powershell

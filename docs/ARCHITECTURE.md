@@ -30,7 +30,7 @@ VM 只订阅 Engine 发布的不可变快照。
 | `FanControl.Drivers` | Abstractions、Domain | ✅ 已建 |
 | `FanControl.Engine` | Abstractions、Domain | ✅ 已建 |
 | `FanControl.ViewModels` | Abstractions | ⬜ 待建 |
-| `FanControl.App` | ViewModels、Drivers、Engine | ⬜ 待建 |
+| `FanControl.App` | ViewModels、Drivers、Engine | ✅ 已建（WinForms 托盘） |
 | `FanControl.Cli` | Engine、Drivers | ✅ 已建 |
 | `FanControl.Tests` | 全部 | ✅ 已建 |
 

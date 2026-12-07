@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/FanControl.Abstractions/FanControl.Abstractions.csproj" />
+    <Project Path="src/FanControl.App/FanControl.App.csproj" />
     <Project Path="src/FanControl.Cli/FanControl.Cli.csproj" />
     <Project Path="src/FanControl.Domain/FanControl.Domain.csproj" />
     <Project Path="src/FanControl.Drivers/FanControl.Drivers.csproj" />

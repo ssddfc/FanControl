@@ -9,6 +9,8 @@
 
 ### Added
 
+- 常驻托盘：`FanControl.App`（WinForms，`requireAdministrator`），启动先起 Engine 再建托盘；菜单支持方案切换、恢复自动、开机自启、打开配置、退出；`--selftest` 无界面自检；`startup.log` 记录启动阶段。
+- 开机自启：计划任务 `FanControl`（ONLOGON + Highest），`--install-autostart` / `--remove-autostart`。
 - `fanctl curve show|set`：自定义温度→转速曲线（校验后写入配置，`apply --profile` 生效）。
 - PL 功耗墙：`PowerLimitRules`（校验/量化）、`PowerLimitMsr`（MSR 0x610 编解码）、`MsrPowerLimit`、`fanctl pl show|set`；实机读出 38/45/8 并回读一致。
 - `fanctl apply`：按配置方案跑闭环控制（`--profile`/`--duration`/`--yes`），`ControlTuning` 承载下限/上限/限速/死区。

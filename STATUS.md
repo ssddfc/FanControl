@@ -22,14 +22,16 @@
 - **配置驱动闭环**：`fanctl apply --profile quiet` 实机 10 s，目标 1593–1800 RPM、实测 1448–1911，退出恢复自动；`ControlTuning` 让下限/上限/限速/死区全部来自配置。
 - **PL 功耗墙**：`fanctl pl show` 读出 38 W / 45 W / 8 s；`pl set` 写入同值回读一致；校验规则与 MSR 编解码有 8 个单测。
 - **自定义曲线**：`fanctl curve show|set`，示例方案 `custom`（45→1200 / 60→2200 / 75→4200 / 90→6500 / 100→7163）已写入配置并通过 apply dry-run。
+- **常驻形态**：`FanControl.App`（WinForms 托盘，`requireAdministrator`）——启动即拉起 Engine（先控制、后建托盘），托盘含状态/方案切换/恢复自动/开机自启/打开配置/退出；`--selftest` 实机 8 s 验证通过（目标 2673–3167、实测 2678–3185，退出恢复自动）。
+- **开机自启**：计划任务 `FanControl`（ONLOGON + Highest）已创建，但**当前环境里任务计划程序起不了进程**（连 `cmd /c echo` 的测试任务也不执行），需真实登录/重启验证；`%LOCALAPPDATA%\FanControl\startup.log` 记录启动耗时点。
 - 测试 52 PASS / 0 FAIL / 3 SKIP。
 
-## 下一步（P3/P4）
+## 下一步（P4）
 
-1. 托盘常驻 + 开机自启（主程序提权形态）。
-2. 最小 UI：状态面板 + 方案切换 + PL 显示。
+1. 真机重启验证计划任务接管速度（看 `startup.log` 时间差）。
+2. 最小状态窗口（托盘双击打开）：温度/转速/方案/PL。
 3. 拆分 `AcousticTests.cs`（326 行）。
-4. 打 `v0.1.0` tag。
+4. 打 `v0.1.0` tag + Release 发布。
 
 ## 风险/待办
 
