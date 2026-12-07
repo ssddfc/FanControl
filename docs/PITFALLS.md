@@ -68,3 +68,10 @@
 - **根因**：Windows 音频增强（降噪/AGC/回声消除 APO）或麦克风拾音位置，导致采集流里听不到风扇噪声。
 - **做法**：声学暂不作为判据，停转/脉冲一律以 EC 转速为准；后续若要声学，需要 WASAPI raw 模式或关闭音频增强。
 - **证据**：`artifacts/stall-test.txt` 全程 -54.0 dB；`fanctl mic` 对两设备实测。
+
+## P-10 · S1 · 批量改源码把中文写坏
+
+- **症状**：用 PowerShell 批量替换错误码后，9 个文件编译报 `CS1010 常量中有换行符` / `CS8086 内插字符串未转义`。
+- **根因**：Windows PowerShell 5.1 的 `Get-Content`/`Set-Content` 默认按 ANSI 处理无 BOM 的 UTF-8，中文被拆成非法字节，引号与花括号随之错位。
+- **做法**：批量改源码一律用 `[IO.File]::ReadAllText(path, UTF8)` + `WriteAllText(path, text, UTF8(no BOM))`，且**改完立刻编译**；损坏时 `git checkout -- src` 回滚重做。
+- **证据**：本次错误码收敛（19 个码、34 处引用）第一遍即触发，回滚后改用 .NET API 一次通过。
