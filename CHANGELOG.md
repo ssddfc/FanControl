@@ -4,6 +4,7 @@
 
 ### Added
 
+- 发布脚本 `build/publish.ps1`：单文件产出 `FanControl.exe` / `fanctl.exe`；`fanctl --version` 输出版本 + 提交哈希。
 - 状态窗口：托盘双击打开，每秒刷新状态/温度/双转速/目标/方案/EC 模式，可一键恢复自动。
 
 ### Changed

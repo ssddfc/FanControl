@@ -26,13 +26,14 @@
 - **开机自启**：计划任务 `FanControl`（ONLOGON + Highest）已创建，但**当前环境里任务计划程序起不了进程**（连 `cmd /c echo` 的测试任务也不执行），需真实登录/重启验证；`%LOCALAPPDATA%\FanControl\startup.log` 记录启动耗时点。
 - **模块化补齐**：新增 `FanControl.Host`（唯一硬件组装入口 `FanRuntime`），Cli/App 共用；配置→曲线/调参收敛为扩展方法；错误码收敛到 `ErrorCodes`（34 处引用、19 个码、0 处字面量散落）；新增 7 个架构/错误码测试，跨层引用会直接红灯。
 - **状态窗口**：托盘双击打开，每秒刷新状态/温度/双转速/目标/方案/EC 模式，可一键恢复自动。
+- **发布打包**：`build\publish.ps1` 产出单文件 `FanControl.exe`（308 KB）与 `fanctl.exe`（345 KB），`fanctl --version` 显示 `0.1.0+提交哈希`。
 - 测试 59 PASS / 0 FAIL / 3 SKIP。
 
 ## 下一步（P4 收尾）
 
-1. 真机重启验证计划任务接管速度（看 `startup.log` 时间差）。
-2. Release 构建 + 单文件发布脚本。
-3. 长期项：自写 PawnIO 模块替换 inpoutx64。
+1. 真机重启验证自启接管（看 `startup.log`，待你操作）。
+2. 长期项：自写 PawnIO 模块替换 inpoutx64。
+3. 低转速自适应（1000 RPM 以下 EC 失稳的补偿）。
 
 ## 风险/待办
 

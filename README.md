@@ -25,6 +25,14 @@ FanControl.exe --remove-autostart
 托盘图标右键：状态、方案切换、恢复自动、开机自启、打开配置目录、退出。
 启动阶段记录在 `%LOCALAPPDATA%\FanControl\startup.log`。
 
+## 发布
+
+```powershell
+.\build\publish.ps1 -Version 0.1.0
+# 输出：artifacts\publish\0.1.0\FanControl\FanControl.exe、fanctl\fanctl.exe（单文件，依赖 .NET 10 桌面运行时）
+fanctl --version    # 显示版本 + 提交哈希
+```
+
 ## 自定义曲线
 
 ```powershell

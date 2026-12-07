@@ -1,8 +1,19 @@
+using System.Reflection;
 using System.Text;
 using FanControl.Cli;
 using FanControl.Cli.Commands;
 
 Console.OutputEncoding = Encoding.UTF8;
+
+if (args.Contains("--version"))
+{
+    Assembly assembly = typeof(CliOptions).Assembly;
+    string version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? assembly.GetName().Version?.ToString()
+        ?? "unknown";
+    Console.WriteLine($"fanctl {version}");
+    return 0;
+}
 
 CliOptions options = CliOptions.Parse(args);
 CliReporter output = new();
