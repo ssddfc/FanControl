@@ -47,14 +47,14 @@ public sealed class JsonConfigStore
             string? invalid = Validate(config);
             if (invalid is not null)
             {
-                return Fallback("FC-1003", "配置内容非法，已回退默认", invalid);
+                return Fallback(ErrorCodes.Fc1003, "配置内容非法，已回退默认", invalid);
             }
 
             return new ConfigLoadResult(config!, null);
         }
         catch (Exception ex)
         {
-            return Fallback("FC-1002", "配置文件损坏，已备份并回退默认", ex.Message);
+            return Fallback(ErrorCodes.Fc1002, "配置文件损坏，已备份并回退默认", ex.Message);
         }
     }
 
@@ -75,7 +75,7 @@ public sealed class JsonConfigStore
         }
         catch (Exception ex)
         {
-            return Result<Unit>.Fail(new AppError("FC-1004", ErrorSeverity.Fault, "保存配置失败", ex.Message));
+            return Result<Unit>.Fail(new AppError(ErrorCodes.Fc1004, ErrorSeverity.Fault, "保存配置失败", ex.Message));
         }
     }
 

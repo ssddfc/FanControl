@@ -26,9 +26,10 @@ VM 只订阅 Engine 发布的不可变快照。
 | 项目 | 引用 | 状态 |
 |---|---|---|
 | `FanControl.Domain` | 无 | ✅ 已建 |
-| `FanControl.Abstractions` | 无 | ✅ 已建 |
+| `FanControl.Abstractions` | Domain | ✅ 已建 |
 | `FanControl.Drivers` | Abstractions、Domain | ✅ 已建 |
 | `FanControl.Engine` | Abstractions、Domain | ✅ 已建 |
+| `FanControl.Host` | Abstractions、Domain、Drivers、Engine | ✅ 已建（唯一硬件组装入口 `FanRuntime`） |
 | `FanControl.ViewModels` | Abstractions | ⬜ 待建 |
 | `FanControl.App` | ViewModels、Drivers、Engine | ✅ 已建（WinForms 托盘） |
 | `FanControl.Cli` | Engine、Drivers | ✅ 已建 |

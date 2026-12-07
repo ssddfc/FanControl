@@ -37,7 +37,7 @@ public sealed class InpOutClient : IDisposable
             string message = win32 == 5
                 ? "打开 inpoutx64 被拒绝：需要管理员权限"
                 : "打不开 inpoutx64：服务未启动（sc start inpoutx64）";
-            return Result<InpOutClient>.Fail(new AppError("FC-5011", ErrorSeverity.Fault, message, $"Win32={win32}"));
+            return Result<InpOutClient>.Fail(new AppError(ErrorCodes.Fc5011, ErrorSeverity.Fault, message, $"Win32={win32}"));
         }
 
         return Result<InpOutClient>.Ok(new InpOutClient(handle));
@@ -52,7 +52,7 @@ public sealed class InpOutClient : IDisposable
         if (!ok)
         {
             int win32 = Marshal.GetLastWin32Error();
-            return Result<byte>.Fail(new AppError("FC-5012", ErrorSeverity.Fault, $"读端口 0x{port:X} 失败", $"Win32={win32}"));
+            return Result<byte>.Fail(new AppError(ErrorCodes.Fc5012, ErrorSeverity.Fault, $"读端口 0x{port:X} 失败", $"Win32={win32}"));
         }
 
         return Result<byte>.Ok(output[0]);
@@ -69,7 +69,7 @@ public sealed class InpOutClient : IDisposable
         if (!ok)
         {
             int win32 = Marshal.GetLastWin32Error();
-            return Result<Unit>.Fail(new AppError("FC-5013", ErrorSeverity.Fault, $"写端口 0x{port:X} 失败", $"Win32={win32}"));
+            return Result<Unit>.Fail(new AppError(ErrorCodes.Fc5013, ErrorSeverity.Fault, $"写端口 0x{port:X} 失败", $"Win32={win32}"));
         }
 
         return Result<Unit>.Ok(Unit.Value);

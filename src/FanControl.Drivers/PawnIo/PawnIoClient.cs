@@ -41,7 +41,7 @@ public sealed class PawnIoClient : IDisposable
             string message = win32 == 5
                 ? "打开 PawnIO 被拒绝：需要管理员权限"
                 : "打不开 PawnIO 设备：驱动未安装或未启动";
-            return Result<PawnIoClient>.Fail(new AppError("FC-5002", ErrorSeverity.Fault, message, $"Win32={win32}"));
+            return Result<PawnIoClient>.Fail(new AppError(ErrorCodes.Fc5002, ErrorSeverity.Fault, message, $"Win32={win32}"));
         }
 
         return Result<PawnIoClient>.Ok(new PawnIoClient(handle));
@@ -51,7 +51,7 @@ public sealed class PawnIoClient : IDisposable
     {
         if (module.Length == 0)
         {
-            return Result<Unit>.Fail(new AppError("FC-5003", ErrorSeverity.Rejected, "PawnIO 模块内容为空"));
+            return Result<Unit>.Fail(new AppError(ErrorCodes.Fc5003, ErrorSeverity.Rejected, "PawnIO 模块内容为空"));
         }
 
         bool ok = NativeIo.DeviceIoControl(
@@ -68,7 +68,7 @@ public sealed class PawnIoClient : IDisposable
         {
             int win32 = Marshal.GetLastWin32Error();
             return Result<Unit>.Fail(new AppError(
-                "FC-5003",
+                ErrorCodes.Fc5003,
                 ErrorSeverity.Fault,
                 "加载 PawnIO 模块失败：签名无效或版本不匹配",
                 $"Win32={win32}"));
@@ -82,7 +82,7 @@ public sealed class PawnIoClient : IDisposable
     {
         if (string.IsNullOrWhiteSpace(function))
         {
-            return Result<long[]>.Fail(new AppError("FC-5004", ErrorSeverity.Rejected, "PawnIO 函数名为空"));
+            return Result<long[]>.Fail(new AppError(ErrorCodes.Fc5004, ErrorSeverity.Rejected, "PawnIO 函数名为空"));
         }
 
         byte[] input = new byte[PawnIoInterop.FunctionNameLength + args.Length * PawnIoInterop.ArgSize];
@@ -114,7 +114,7 @@ public sealed class PawnIoClient : IDisposable
         {
             int win32 = Marshal.GetLastWin32Error();
             return Result<long[]>.Fail(new AppError(
-                "FC-5004",
+                ErrorCodes.Fc5004,
                 ErrorSeverity.Fault,
                 $"执行 PawnIO 函数失败：{function}",
                 $"Win32={win32}"));

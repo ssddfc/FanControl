@@ -46,7 +46,7 @@ public sealed class EcController
         {
             if (_clock.Now - start > Timeout)
             {
-                return Result<Unit>.Fail(Error("FC-2002", "EC 输入忙，初始化超时"));
+                return Result<Unit>.Fail(Error(ErrorCodes.Fc2002, "EC 输入忙，初始化超时"));
             }
 
             _clock.Sleep(SyncInterval);
@@ -73,7 +73,7 @@ public sealed class EcController
 
             if ((status.Value & StatusIbf) != 0)
             {
-                return Result<Unit>.Fail(Error("FC-2001", "EC 初始化时出现输入活动"));
+                return Result<Unit>.Fail(Error(ErrorCodes.Fc2001, "EC 初始化时出现输入活动"));
             }
 
             if ((status.Value & StatusObf) == 0)
@@ -99,7 +99,7 @@ public sealed class EcController
 
             if ((status.Value & (StatusIbf | StatusObf)) != 0)
             {
-                return Result<Unit>.Fail(Error("FC-2001", "EC 未回到空闲状态"));
+                return Result<Unit>.Fail(Error(ErrorCodes.Fc2001, "EC 未回到空闲状态"));
             }
         }
 
@@ -115,7 +115,7 @@ public sealed class EcController
     {
         if (fan is not (0 or 1))
         {
-            return Result<int>.Fail(Error("FC-2005", "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
+            return Result<int>.Fail(Error(ErrorCodes.Fc2005, "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
         }
 
         byte lowCommand = fan == 0 ? (byte)0x18 : (byte)0x16;
@@ -158,7 +158,7 @@ public sealed class EcController
             return ToRpm(approximate.Value);
         }
 
-        return Result<int>.Fail(Error("FC-2004", "转速读数不一致，放弃本次采样"));
+        return Result<int>.Fail(Error(ErrorCodes.Fc2004, "转速读数不一致，放弃本次采样"));
     }
 
     /// <summary>读原始高低字节，供诊断校准用（不做事一致性校验）。</summary>
@@ -167,7 +167,7 @@ public sealed class EcController
         if (fan is not (0 or 1))
         {
             return Result<(byte Low, byte High)>.Fail(
-                Error("FC-2005", "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
+                Error(ErrorCodes.Fc2005, "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
         }
 
         byte lowCommand = fan == 0 ? (byte)0x18 : (byte)0x16;
@@ -193,12 +193,12 @@ public sealed class EcController
     {
         if (fan is not (0 or 1))
         {
-            return Result<Unit>.Fail(Error("FC-2005", "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
+            return Result<Unit>.Fail(Error(ErrorCodes.Fc2005, "风扇编号必须是 0 或 1", ErrorSeverity.Rejected));
         }
 
         if (rpm is < 0 or > 16_000)
         {
-            return Result<Unit>.Fail(Error("FC-2005", $"目标转速超出范围：{rpm}", ErrorSeverity.Rejected));
+            return Result<Unit>.Fail(Error(ErrorCodes.Fc2005, $"目标转速超出范围：{rpm}", ErrorSeverity.Rejected));
         }
 
         int units = rpm / 100;
@@ -218,7 +218,7 @@ public sealed class EcController
         if (raw < EcDuty.MinRaw || raw > EcDuty.MaxRaw)
         {
             return Result<Unit>.Fail(Error(
-                "FC-2005",
+                ErrorCodes.Fc2005,
                 $"PWM raw 超出范围 {EcDuty.MinRaw}–{EcDuty.MaxRaw}：{raw}",
                 ErrorSeverity.Rejected));
         }
@@ -250,7 +250,7 @@ public sealed class EcController
 
         if ((status.Value & StatusObf) != 0)
         {
-            return Result<byte>.Fail(Error("FC-2001", "EC 有未取走的输出，拒绝发送新命令"));
+            return Result<byte>.Fail(Error(ErrorCodes.Fc2001, "EC 有未取走的输出，拒绝发送新命令"));
         }
 
         Result<Unit> writeCommand = _io.WriteByte(CommandPort, command);
@@ -304,7 +304,7 @@ public sealed class EcController
 
             if (_clock.Now - start > Timeout)
             {
-                return Result<Unit>.Fail(Error("FC-2002", message + "超时"));
+                return Result<Unit>.Fail(Error(ErrorCodes.Fc2002, message + "超时"));
             }
 
             _clock.Sleep(PollInterval);
@@ -321,7 +321,7 @@ public sealed class EcController
 
         if (status.Value == 0xFF)
         {
-            return Result<byte>.Fail(Error("FC-2001", "EC 状态为 0xFF，通信未就绪"));
+            return Result<byte>.Fail(Error(ErrorCodes.Fc2001, "EC 状态为 0xFF，通信未就绪"));
         }
 
         return status;
@@ -331,7 +331,7 @@ public sealed class EcController
     {
         int? rpm = EcRpm.FromCount(count);
         return rpm is null
-            ? Result<int>.Fail(Error("FC-2004", $"转速计数异常：{count}"))
+            ? Result<int>.Fail(Error(ErrorCodes.Fc2004, $"转速计数异常：{count}"))
             : Result<int>.Ok(rpm.Value);
     }
 

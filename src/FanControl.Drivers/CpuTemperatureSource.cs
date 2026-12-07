@@ -37,7 +37,7 @@ public sealed class CpuTemperatureSource : ITemperatureSource, IDisposable
 
         double? celsius = CpuTemperature.FromMsr(therm.Value, target.Value);
         return celsius is null
-            ? Result<Temperature>.Fail(new AppError("FC-2003", ErrorSeverity.Warning, "CPU 温度读数超出合理范围"))
+            ? Result<Temperature>.Fail(new AppError(ErrorCodes.Fc2003, ErrorSeverity.Warning, "CPU 温度读数超出合理范围"))
             : Result<Temperature>.Ok(new Temperature(celsius.Value));
     }
 

@@ -24,13 +24,14 @@
 - **自定义曲线**：`fanctl curve show|set`，示例方案 `custom`（45→1200 / 60→2200 / 75→4200 / 90→6500 / 100→7163）已写入配置并通过 apply dry-run。
 - **常驻形态**：`FanControl.App`（WinForms 托盘，`requireAdministrator`）——启动即拉起 Engine（先控制、后建托盘），托盘含状态/方案切换/恢复自动/开机自启/打开配置/退出；`--selftest` 实机 8 s 验证通过（目标 2673–3167、实测 2678–3185，退出恢复自动）。
 - **开机自启**：计划任务 `FanControl`（ONLOGON + Highest）已创建，但**当前环境里任务计划程序起不了进程**（连 `cmd /c echo` 的测试任务也不执行），需真实登录/重启验证；`%LOCALAPPDATA%\FanControl\startup.log` 记录启动耗时点。
-- 测试 52 PASS / 0 FAIL / 3 SKIP。
+- **模块化补齐**：新增 `FanControl.Host`（唯一硬件组装入口 `FanRuntime`），Cli/App 共用；配置→曲线/调参收敛为扩展方法；错误码收敛到 `ErrorCodes`（34 处引用、19 个码、0 处字面量散落）；新增 7 个架构/错误码测试，跨层引用会直接红灯。
+- 测试 59 PASS / 0 FAIL / 3 SKIP。
 
 ## 下一步（P4）
 
 1. 真机重启验证计划任务接管速度（看 `startup.log` 时间差）。
 2. 最小状态窗口（托盘双击打开）：温度/转速/方案/PL。
-3. 拆分 `AcousticTests.cs`（326 行）。
+3. 拆分 `EcController.cs`（335 行）与 `AcousticTests.cs`（326 行）。
 4. 打 `v0.1.0` tag + Release 发布。
 
 ## 风险/待办

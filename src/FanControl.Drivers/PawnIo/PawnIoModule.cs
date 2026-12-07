@@ -22,7 +22,7 @@ public sealed class PawnIoModule : IDisposable
         catch (Exception ex)
         {
             return Result<PawnIoModule>.Fail(new AppError(
-                "FC-5003",
+                ErrorCodes.Fc5003,
                 ErrorSeverity.Fault,
                 $"读取嵌入模块失败：{moduleFileName}",
                 ex.Message));
@@ -54,7 +54,7 @@ public sealed class PawnIoModule : IDisposable
 
         if (result.Value.Length < 1)
         {
-            return Result<ulong>.Fail(new AppError("FC-5004", ErrorSeverity.Fault, "ioctl_read_msr 没有返回值"));
+            return Result<ulong>.Fail(new AppError(ErrorCodes.Fc5004, ErrorSeverity.Fault, "ioctl_read_msr 没有返回值"));
         }
 
         return Result<ulong>.Ok(unchecked((ulong)result.Value[0]));
@@ -69,7 +69,7 @@ public sealed class PawnIoModule : IDisposable
 
         if (result.Value.Length < 1)
         {
-            return Result<byte>.Fail(new AppError("FC-5004", ErrorSeverity.Fault, "ioctl_pio_inb 没有返回值"));
+            return Result<byte>.Fail(new AppError(ErrorCodes.Fc5004, ErrorSeverity.Fault, "ioctl_pio_inb 没有返回值"));
         }
 
         return Result<byte>.Ok((byte)(result.Value[0] & 0xFF));

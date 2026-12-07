@@ -33,7 +33,7 @@ public sealed class MsrPowerLimit : IPowerLimitController, IDisposable
     {
         if (!PowerLimitRules.TryValidate(limit, out string? error))
         {
-            return Result<Unit>.Fail(new AppError("FC-3002", ErrorSeverity.Rejected, "PL 参数非法", error));
+            return Result<Unit>.Fail(new AppError(ErrorCodes.Fc3002, ErrorSeverity.Rejected, "PL 参数非法", error));
         }
 
         Result<ulong> old = _module.ReadMsr(MsrPkgPowerLimit);

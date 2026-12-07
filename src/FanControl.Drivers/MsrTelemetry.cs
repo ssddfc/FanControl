@@ -80,7 +80,7 @@ public sealed class MsrTelemetry : IDisposable
 
         double? celsius = CpuTemperature.FromMsr(therm.Value, target.Value);
         return celsius is null
-            ? Result<double>.Fail(new AppError("FC-2003", ErrorSeverity.Warning, "CPU 温度读数超出合理范围"))
+            ? Result<double>.Fail(new AppError(ErrorCodes.Fc2003, ErrorSeverity.Warning, "CPU 温度读数超出合理范围"))
             : Result<double>.Ok(celsius.Value);
     }
 

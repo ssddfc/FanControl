@@ -71,7 +71,7 @@ public sealed class AudioCapture : IDisposable
         }
 
         return Result<AudioCapture>.Fail(new AppError(
-            "FC-6001", ErrorSeverity.Fault, "无法打开麦克风（采样率均不支持）"));
+            ErrorCodes.Fc6001, ErrorSeverity.Fault, "无法打开麦克风（采样率均不支持）"));
     }
 
     public void Dispose()
@@ -115,7 +115,7 @@ public sealed class AudioCapture : IDisposable
         if (result != 0)
         {
             return Result<AudioCapture>.Fail(new AppError(
-                "FC-6002", ErrorSeverity.Fault, $"waveInOpen 失败：{deviceIndex}", $"code={result}"));
+                ErrorCodes.Fc6002, ErrorSeverity.Fault, $"waveInOpen 失败：{deviceIndex}", $"code={result}"));
         }
 
         const int bufferMilliseconds = 100;
@@ -141,14 +141,14 @@ public sealed class AudioCapture : IDisposable
             {
                 waveInClose(handle);
                 return Result<AudioCapture>.Fail(new AppError(
-                    "FC-6003", ErrorSeverity.Fault, "waveIn 缓冲区初始化失败"));
+                    ErrorCodes.Fc6003, ErrorSeverity.Fault, "waveIn 缓冲区初始化失败"));
             }
         }
 
         if (waveInStart(handle) != 0)
         {
             waveInClose(handle);
-            return Result<AudioCapture>.Fail(new AppError("FC-6004", ErrorSeverity.Fault, "waveInStart 失败"));
+            return Result<AudioCapture>.Fail(new AppError(ErrorCodes.Fc6004, ErrorSeverity.Fault, "waveInStart 失败"));
         }
 
         return Result<AudioCapture>.Ok(new AudioCapture(handle, sampleRate, bufferBytes, headers, buffers));

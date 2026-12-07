@@ -4,6 +4,8 @@
 
 ### Changed
 
+- 新增 `FanControl.Host.FanRuntime`，CLI 与托盘共用唯一硬件组装入口；配置→曲线/调参收敛到 `ConfigExtensions`。
+- 错误码收敛到 `ErrorCodes`（34 处引用），新增架构测试（程序集引用、UI 依赖、错误码唯一性）。
 - CLI 重构：`Program.cs` 852→56 行，命令拆到 `Commands/TelemetryCommands.cs`、`WriteCommands.cs`、`LoadTestCommand.cs`、`MicCommand.cs`；参数解析移到 `CliOptions`，`--out` 落盘移到 `CliReporter`。命令名、参数、输出与退出码不变。
 - 控制策略：EMA α 0.3→0.2、目标死区 150 RPM、控制下限 1000 RPM；脉冲测试最大上升 392→272、回落 1021→626、脉冲 2→0。
 
