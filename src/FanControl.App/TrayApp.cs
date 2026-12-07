@@ -15,13 +15,15 @@ internal sealed class TrayApp : IDisposable
     private readonly ToolStripMenuItem _profilesItem;
     private readonly ToolStripMenuItem _autoItem;
     private readonly ToolStripMenuItem _autostartItem;
+    private StatusForm? _statusForm;
 
     public TrayApp(RuntimeController runtime, ConfigLoadResult loaded, bool started)
     {
         _runtime = runtime;
 
         _menu = new ContextMenuStrip();
-        _statusItem = new ToolStripMenuItem("状态") { Enabled = false };
+        _statusItem = new ToolStripMenuItem("状态") { Enabled = true };
+        _statusItem.Click += (_, _) => ShowStatus();
         _menu.Items.Add(_statusItem);
         _menu.Items.Add(new ToolStripSeparator());
 
@@ -87,6 +89,8 @@ internal sealed class TrayApp : IDisposable
             ContextMenuStrip = _menu,
         };
 
+        _icon.DoubleClick += (_, _) => ShowStatus();
+
         if (!started)
         {
             _icon.BalloonTipTitle = "FanControl";
@@ -104,9 +108,21 @@ internal sealed class TrayApp : IDisposable
     {
         _timer.Stop();
         _timer.Dispose();
+        _statusForm?.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
+    }
+
+    private void ShowStatus()
+    {
+        if (_statusForm is null || _statusForm.IsDisposed)
+        {
+            _statusForm = new StatusForm(_runtime);
+        }
+
+        _statusForm.Show();
+        _statusForm.BringToFront();
     }
 
     private void Refresh()
