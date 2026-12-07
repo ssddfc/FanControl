@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace FanControl.Cli;
 
 /// <summary>命令行解析结果；默认值与拆分前 Program.cs 中的局部变量一致。</summary>
@@ -24,6 +26,12 @@ internal sealed record CliOptions
     public string CsvPath { get; init; } = string.Empty;
 
     public string Profile { get; init; } = string.Empty;
+
+    public double Pl1 { get; init; } = 30;
+
+    public double Pl2 { get; init; } = 38;
+
+    public int PlSeconds { get; init; } = 8;
 
     public string Values { get; init; } = "30,60,90,120,150,180,193";
 
@@ -64,6 +72,9 @@ internal sealed record CliOptions
         bool listDevices = args.Contains("--list");
         string csvPath = string.Empty;
         string profile = string.Empty;
+        double pl1 = 30;
+        double pl2 = 38;
+        int plSeconds = 8;
         bool confirmed = args.Contains("--yes");
         string values = "30,60,90,120,150,180,193";
         for (int i = 0; i < args.Length - 1; i++)
@@ -101,6 +112,21 @@ internal sealed record CliOptions
             if (args[i] == "--profile")
             {
                 profile = args[i + 1];
+            }
+
+            if (args[i] == "--pl1" && double.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedPl1))
+            {
+                pl1 = parsedPl1;
+            }
+
+            if (args[i] == "--pl2" && double.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedPl2))
+            {
+                pl2 = parsedPl2;
+            }
+
+            if (args[i] == "--pl-seconds" && int.TryParse(args[i + 1], out int parsedPlSeconds))
+            {
+                plSeconds = parsedPlSeconds;
             }
 
             if (args[i] == "--device" && int.TryParse(args[i + 1], out int parsedDevice))
@@ -152,6 +178,9 @@ internal sealed record CliOptions
             ListDevices = listDevices,
             CsvPath = csvPath,
             Profile = profile,
+            Pl1 = pl1,
+            Pl2 = pl2,
+            PlSeconds = plSeconds,
             Values = values,
             StallFrom = stallFrom,
             StallTo = stallTo,

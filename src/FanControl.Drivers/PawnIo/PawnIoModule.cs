@@ -60,8 +60,7 @@ public sealed class PawnIoModule : IDisposable
         return Result<ulong>.Ok(unchecked((ulong)result.Value[0]));
     }
 
-    public Result<byte> ReadPort(ushort port)
-    {
+    public Result<byte> ReadPort(ushort port)    {
         Result<long[]> result = _client.Execute("ioctl_pio_inb", new long[] { port }, 1);
         if (!result.IsOk)
         {
@@ -83,6 +82,13 @@ public sealed class PawnIoModule : IDisposable
     public Result<Unit> WritePort(ushort port, byte value)
     {
         Result<long[]> result = _client.Execute("ioctl_pio_outb", new long[] { port, value }, 0);
+        return result.IsOk ? Result<Unit>.Ok(Unit.Value) : Result<Unit>.Fail(result.Error!);
+    }
+
+    /// <summary>写 MSR（仅 IntelMSR 白名单内的地址会成功）。</summary>
+    public Result<Unit> WriteMsr(uint index, ulong value)
+    {
+        Result<long[]> result = _client.Execute("ioctl_write_msr", new long[] { index, unchecked((long)value) }, 0);
         return result.IsOk ? Result<Unit>.Ok(Unit.Value) : Result<Unit>.Fail(result.Error!);
     }
 

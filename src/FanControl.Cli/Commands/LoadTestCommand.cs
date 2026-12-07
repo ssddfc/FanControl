@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using FanControl.Abstractions;
+using FanControl.Domain;
 using FanControl.Drivers;
 using FanControl.Drivers.Ec;
 

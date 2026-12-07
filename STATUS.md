@@ -20,14 +20,15 @@
 - **配置持久化**：`%APPDATA%\FanControl\config.json`，默认「平衡/静音」两套曲线；损坏自动备份 `.broken-时间戳` 并回退默认；`fanctl config show|path|reset`。
 - **脉冲现象已压住**：加 150 RPM 迟滞、EMA α 0.2、控制下限 1000 RPM 后重测——最大上升 392→**272 RPM**、最大回落 1021→**626 RPM**、脉冲次数 2→**0**。
 - **配置驱动闭环**：`fanctl apply --profile quiet` 实机 10 s，目标 1593–1800 RPM、实测 1448–1911，退出恢复自动；`ControlTuning` 让下限/上限/限速/死区全部来自配置。
-- 测试 44 PASS / 0 FAIL / 3 SKIP。
+- **PL 功耗墙**：`fanctl pl show` 读出 38 W / 45 W / 8 s；`pl set` 写入同值回读一致；校验规则与 MSR 编解码有 8 个单测。
+- 测试 52 PASS / 0 FAIL / 3 SKIP。
 
-## 下一步（P2）
+## 下一步（P3/P4）
 
-1. 托盘 + 开机自启（先按主程序提权实现）。
-2. PL 功耗墙接入（PawnIO `IntelMSR` 写 0x610）。
-3. 拆分 `AcousticTests.cs`（326 行，唯一超限文件）。
-4. 最小 UI（状态面板 + 方案切换）。
+1. 托盘常驻 + 开机自启（主程序提权形态）。
+2. 最小 UI：状态面板 + 方案切换 + PL 显示。
+3. 拆分 `AcousticTests.cs`（326 行）。
+4. 打 `v0.1.0` tag。
 
 ## 风险/待办
 

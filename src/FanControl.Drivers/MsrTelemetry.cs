@@ -4,9 +4,6 @@ using FanControl.Drivers.PawnIo;
 
 namespace FanControl.Drivers;
 
-/// <summary>MSR 0x610 解码结果。</summary>
-public readonly record struct PowerLimitState(double Pl1Watts, double Pl2Watts, double DurationSeconds);
-
 /// <summary>MSR 遥测：RAPL 封装功耗、CPU 温度、PL1/PL2。全部只读。</summary>
 public sealed class MsrTelemetry : IDisposable
 {
@@ -90,16 +87,9 @@ public sealed class MsrTelemetry : IDisposable
     public Result<PowerLimitState> ReadPowerLimits()
     {
         Result<ulong> value = _module.ReadMsr(0x610);
-        if (!value.IsOk)
-        {
-            return Result<PowerLimitState>.Fail(value.Error!);
-        }
-
-        double pl1 = (value.Value & 0x7FFFUL) / 8.0;
-        double pl2 = ((value.Value >> 32) & 0x7FFFUL) / 8.0;
-        int exponent = (int)((value.Value >> 49) & 0x1FUL);
-        double duration = Math.Pow(2.0, exponent) / 1024.0;
-        return Result<PowerLimitState>.Ok(new PowerLimitState(pl1, pl2, duration));
+        return value.IsOk
+            ? Result<PowerLimitState>.Ok(PowerLimitMsr.Decode(value.Value))
+            : Result<PowerLimitState>.Fail(value.Error!);
     }
 
     public void Dispose() => _module.Dispose();
