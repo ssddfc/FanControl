@@ -27,6 +27,7 @@
 - **模块化补齐**：新增 `FanControl.Host`（唯一硬件组装入口 `FanRuntime`），Cli/App 共用；配置→曲线/调参收敛为扩展方法；错误码收敛到 `ErrorCodes`（34 处引用、19 个码、0 处字面量散落）；新增 7 个架构/错误码测试，跨层引用会直接红灯。
 - **状态窗口**：托盘双击打开，每秒刷新状态/温度/双转速/目标/方案/EC 模式，可一键恢复自动。
 - **发布打包**：`build\publish.ps1` 产出单文件 `FanControl.exe`（308 KB）与 `fanctl.exe`（345 KB），`fanctl --version` 显示 `0.1.0+提交哈希`。
+- **PawnIO 自写模块**：`src/PawnIoModules/MechrevoPTLEC.p` 已完成（只放行 0x68/0x6C 两个端口，握手逻辑仍留 C#），编译/签名/接入步骤写在 `docs/PAWNIO-MODULE.md`；**阻塞在上游签名**，期间继续用 inpoutx64。
 - 测试 59 PASS / 0 FAIL / 3 SKIP。
 
 ## 下一步（P4 收尾）

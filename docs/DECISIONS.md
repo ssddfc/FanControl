@@ -54,5 +54,6 @@
   - **EC 端口 → inpoutx64**（本机已安装，SHA256 与参考项目一致，需管理员）。
 - **理由**：PawnIO 拿不到 EC 端口，写模块求签名周期不可控；inpoutx64 已验证可用，先打通功能。
 - **长期**：自写 `MechrevoPTLEC` PawnIO 模块（只暴露 EC 读/写/命令），提交上游由 namazso 签名后替换 inpoutx64。
+  **进展（2026-12-08）**：模块源码已写好（`src/PawnIoModules/MechrevoPTLEC.p`，只放行 0x68/0x6C），编译/签名/接入步骤见 `docs/PAWNIO-MODULE.md`；签名与实机验证依赖上游。
 - **代价**：同时装载两个内核驱动；inpoutx64 属旧式驱动，风险与 WinRing0 同级。
 - **状态**：已定（临时方案），长期项进 ROADMAP。
