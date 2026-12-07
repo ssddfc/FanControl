@@ -19,6 +19,7 @@ int exitCode = command switch
     "target" => WriteCommands.TargetTest(options.RpmTarget, options.Seconds, options.Confirmed, output),
     "control" => WriteCommands.ControlTest(options.Duration, options.Confirmed, output),
     "mic" => MicCommand.MicTest(options.MicDevice, options.Seconds, options.ListDevices, output),
+    "config" => ConfigCommand.Run(args, options, output),
     "stall" => AcousticTests.Stall(output.Write, options.MicDevice, options.StallFrom, options.StallTo, options.StallStep, options.StallHold, options.Confirmed),
     "pulse" => AcousticTests.Pulse(output.Write, options.Duration, options.BurstSeconds, options.IntervalSeconds, options.MicDevice, options.Confirmed),
     "loadtest" => LoadTestCommand.LoadTest(options.Duration, options.CsvPath, options.Confirmed, output),
@@ -52,5 +53,6 @@ int Usage()
     Console.WriteLine("      逐档降速，声学+转速判定最低不停转速与停转阈值");
     Console.WriteLine("  fanctl pulse [--duration 40] [--burst 2] [--interval 10] [--yes]");
     Console.WriteLine("      闭环下注入瞬时负载，检测转速“冲高后骤降”的脉冲");
+    Console.WriteLine("  fanctl config show|path|reset [--yes]   查看/定位/重置配置");
     return 64;
 }

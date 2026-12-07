@@ -9,6 +9,7 @@
 
 ### Added
 
+- 配置持久化：`AppConfig`（schemaVersion/方案/控制参数）、`JsonConfigStore`（原子写、损坏备份回退）、`fanctl config show|path|reset`；4 个配置测试。
 - 音频采集（winmm，16-bit PCM）与 `fanctl mic`（设备列表/电平 dBFS）。
 - `fanctl stall`：逐档降速找最低不停转速；`fanctl pulse`：瞬时负载下检测转速脉冲。
 - **闭环控制**：`ControlEngine` 支持曲线模式（温度 EMA 0.3 → 曲线 → 峰值限幅 → 800 RPM/s 限速 → `D7/D8`），写入失败立即 `D5/10` + SafeMode；`fanctl control` 实机验证。
