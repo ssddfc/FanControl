@@ -29,7 +29,8 @@
 
 ## 风险/待办
 
-- **技术债**：`FanControl.Cli/Program.cs` 已约 900 行，超出单文件 300 行上限。
+- **技术债已还**：`Program.cs` 852→56 行，命令拆到 `Commands/TelemetryCommands.cs`、`WriteCommands.cs`、`LoadTestCommand.cs`、`MicCommand.cs`；唯一超限文件 `AcousticTests.cs`（326 行），下次拆分。
+- 耳麦（Realtek 麦克风）当前 `state=8` 不在线，只有麦克风阵列可用。
 - 低转速段（<1000 RPM）EC 闭环不稳，控制下限必须限制。
 - 声学不可用（P-09），停转/脉冲判定以 EC 转速为准。
 - 提权形态（ADR-005）未定；硬件操作均需管理员。
