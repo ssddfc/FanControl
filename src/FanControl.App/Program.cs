@@ -77,7 +77,7 @@ internal static class Program
 
         try
         {
-            using TrayApp tray = new(runtime, loaded, started);
+            using TrayApp tray = new(runtime, loaded, started, args.Contains("--show-ui"));
             Log("托盘已创建，进入消息循环");
             Application.Run();
             Log("消息循环退出");

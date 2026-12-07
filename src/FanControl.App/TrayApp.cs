@@ -8,6 +8,7 @@ namespace FanControl.App;
 internal sealed class TrayApp : IDisposable
 {
     private readonly RuntimeController _runtime;
+    private readonly ConfigLoadResult _loaded;
     private readonly NotifyIcon _icon;
     private readonly ContextMenuStrip _menu;
     private readonly System.Windows.Forms.Timer _timer;
@@ -15,15 +16,16 @@ internal sealed class TrayApp : IDisposable
     private readonly ToolStripMenuItem _profilesItem;
     private readonly ToolStripMenuItem _autoItem;
     private readonly ToolStripMenuItem _autostartItem;
-    private StatusForm? _statusForm;
+    private MainForm? _mainForm;
 
-    public TrayApp(RuntimeController runtime, ConfigLoadResult loaded, bool started)
+    public TrayApp(RuntimeController runtime, ConfigLoadResult loaded, bool started, bool showUi = false)
     {
         _runtime = runtime;
+        _loaded = loaded;
 
         _menu = new ContextMenuStrip();
         _statusItem = new ToolStripMenuItem("状态") { Enabled = true };
-        _statusItem.Click += (_, _) => ShowStatus();
+        _statusItem.Click += (_, _) => ShowMain();
         _menu.Items.Add(_statusItem);
         _menu.Items.Add(new ToolStripSeparator());
 
@@ -89,7 +91,7 @@ internal sealed class TrayApp : IDisposable
             ContextMenuStrip = _menu,
         };
 
-        _icon.DoubleClick += (_, _) => ShowStatus();
+        _icon.DoubleClick += (_, _) => ShowMain();
 
         if (!started)
         {
@@ -102,13 +104,18 @@ internal sealed class TrayApp : IDisposable
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
         Refresh();
+
+        if (showUi)
+        {
+            ShowMain();
+        }
     }
 
     public void Dispose()
     {
         _timer.Stop();
         _timer.Dispose();
-        _statusForm?.Dispose();
+        _mainForm?.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
@@ -129,15 +136,15 @@ internal sealed class TrayApp : IDisposable
         return SystemIcons.Shield;
     }
 
-    private void ShowStatus()
+    private void ShowMain()
     {
-        if (_statusForm is null || _statusForm.IsDisposed)
+        if (_mainForm is null || _mainForm.IsDisposed)
         {
-            _statusForm = new StatusForm(_runtime);
+            _mainForm = new MainForm(_runtime, _loaded);
         }
 
-        _statusForm.Show();
-        _statusForm.BringToFront();
+        _mainForm.Show();
+        _mainForm.BringToFront();
     }
 
     private void Refresh()
