@@ -4,6 +4,7 @@ using System.Text.Json;
 using FanControl.Abstractions;
 using FanControl.Drivers;
 using FanControl.Drivers.Ec;
+using FanControl.Domain;
 using FanControl.Engine;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -75,6 +76,7 @@ int exitCode = command switch
     "auto" => AutoRestore(),
     "sweep" => Sweep(values, seconds, confirmed),
     "rpm-test" => RpmTest(rpmTarget, seconds, confirmed),
+    "target" => TargetTest(rpmTarget, seconds, confirmed),
     "loadtest" => LoadTest(duration, confirmed),
     _ => Usage(),
 };
@@ -107,6 +109,8 @@ int Usage()
     Console.WriteLine("      用 D7/D8 设定目标转速，验证转速编码（读取原始字节）");
     Console.WriteLine("  fanctl loadtest [--duration 120] [--csv <文件>] [--yes] [--out <文件>]");
     Console.WriteLine("      满核负载 + 自动模式下监测功耗/温度/转速，输出 CSV 与峰值");
+    Console.WriteLine("  fanctl target --rpm 9000 [--seconds N] [--yes] [--out <文件>]");
+    Console.WriteLine("      按 7163/6933 硬上限限幅后下发目标转速，验证不会超峰");
     return 64;
 }
 
@@ -247,6 +251,87 @@ int RpmTest(int rpm, int holdSeconds, bool confirmed)
     Thread.Sleep(TimeSpan.FromSeconds(3));
     Write($"恢复后    {Describe(ec)}");
     return 0;
+}
+
+int TargetTest(int rpm, int holdSeconds, bool confirmed)
+{
+    fileLines = new List<string>();
+
+    if (rpm is < 0 or > 20_000)
+    {
+        Write($"--rpm 必须在 0–20000：{rpm}");
+        return 64;
+    }
+
+    int fan0Target = FanLimits.Clamp(0, rpm);
+    int fan1Target = FanLimits.Clamp(1, rpm);
+
+    if (!confirmed)
+    {
+        Write($"[dry-run] 请求 {rpm} RPM → 限幅后 风扇0 {fan0Target} / 风扇1 {fan1Target}");
+        Write($"硬上限：风扇0 {FanLimits.MaxFan0Rpm} / 风扇1 {FanLimits.MaxFan1Rpm}。加 --yes 执行。");
+        return 0;
+    }
+
+    Result<InpOutClient> port = InpOutClient.Open();
+    if (!port.IsOk)
+    {
+        Write($"驱动不可用：{port.Error}");
+        return 3;
+    }
+
+    using InpOutClient client = port.Value;
+    EcController ec = new(new InpOutPortIo(client), new SystemClock());
+
+    Result<Unit> init = ec.Initialize();
+    if (!init.IsOk)
+    {
+        Write($"EC 初始化失败：{init.Error}");
+        return 3;
+    }
+
+    Write($"起始      {Describe(ec)}");
+    Write($"请求      {rpm} RPM → 风扇0 {fan0Target} / 风扇1 {fan1Target}");
+
+    int max0 = 0;
+    int max1 = 0;
+
+    try
+    {
+        Result<Unit> fan0 = ec.SetTargetRpm(0, fan0Target);
+        Result<Unit> fan1 = ec.SetTargetRpm(1, fan1Target);
+        if (!fan0.IsOk || !fan1.IsOk)
+        {
+            Write($"设定目标失败：{(fan0.IsOk ? fan1.Error : fan0.Error)}");
+            return 4;
+        }
+
+        for (int i = 1; i <= holdSeconds; i++)
+        {
+            Thread.Sleep(TimeSpan.FromSeconds(1));
+            Result<(byte Low, byte High)> b0 = ec.ReadRpmBytes(0);
+            Result<(byte Low, byte High)> b1 = ec.ReadRpmBytes(1);
+            int rpm0 = b0.IsOk ? b0.Value.Low + (256 * b0.Value.High) : 0;
+            int rpm1 = b1.IsOk ? b1.Value.Low + (256 * b1.Value.High) : 0;
+            max0 = Math.Max(max0, rpm0);
+            max1 = Math.Max(max1, rpm1);
+            Write($"  t+{i}s  风扇0 {rpm0,5} RPM  风扇1 {rpm1,5} RPM");
+        }
+    }
+    finally
+    {
+        Result<Unit> restore = ec.RestoreAuto();
+        Write(restore.IsOk ? "已恢复自动（D5/10）" : $"恢复自动失败：{restore.Error}");
+    }
+
+    Thread.Sleep(TimeSpan.FromSeconds(2));
+    Write($"恢复后    {Describe(ec)}");
+    Write(string.Empty);
+    Write($"实测峰值  风扇0 {max0} / 风扇1 {max1}");
+    Write($"硬上限    风扇0 {FanLimits.MaxFan0Rpm} / 风扇1 {FanLimits.MaxFan1Rpm}");
+
+    bool withinLimits = max0 <= FanLimits.MaxFan0Rpm + 50 && max1 <= FanLimits.MaxFan1Rpm + 50;
+    return withinLimits ? 0 : 4;
 }
 
 int LoadTest(int durationSeconds, bool confirmedLoad)

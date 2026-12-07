@@ -142,3 +142,6 @@ EC 风扇协议使用 **0x68（数据）/ 0x6C（命令与状态）**，PawnIO �
 - 自动曲线约 60 s 到顶，之后靠功耗墙把温度压在 78 °C 左右。
 
 原始数据：`artifacts/loadtest-120s.csv`（182 个样本，0.5 s 间隔）。
+
+**峰值作为控制硬上限**：`FanLimits.MaxFan0Rpm = 7163`、`MaxFan1Rpm = 6933`。
+实机验证：请求 9000 RPM → 限幅到 7163/6933 → 实测峰值 **7139/6911**，未超限（`artifacts/target-limit.txt`）。

@@ -201,7 +201,7 @@ public sealed class EcController
             return Result<Unit>.Fail(Error("FC-2005", $"目标转速超出范围：{rpm}", ErrorSeverity.Rejected));
         }
 
-        int units = (int)Math.Round(rpm / 100.0, MidpointRounding.AwayFromZero);
+        int units = rpm / 100;
         if (units > 255)
         {
             units = 255;
