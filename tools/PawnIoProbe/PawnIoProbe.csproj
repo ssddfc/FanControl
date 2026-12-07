@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FanControl.Tools.PawnIoProbe</RootNamespace>
+    <AssemblyName>pawnio-probe</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FanControl.Drivers\FanControl.Drivers.csproj" />
+  </ItemGroup>
+</Project>

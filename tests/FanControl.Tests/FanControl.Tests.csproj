@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FanControl.Tests</RootNamespace>
+    <AssemblyName>fancontrol-tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FanControl.Abstractions\FanControl.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\FanControl.Domain\FanControl.Domain.csproj" />
+    <ProjectReference Include="..\..\src\FanControl.Drivers\FanControl.Drivers.csproj" />
+  </ItemGroup>
+</Project>

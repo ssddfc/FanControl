@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\FanControl.Abstractions\FanControl.Abstractions.csproj" />
+    <ProjectReference Include="..\FanControl.Domain\FanControl.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="PawnIo\Modules\IntelMSR.bin" />
+    <EmbeddedResource Include="PawnIo\Modules\LpcIO.bin" />
+  </ItemGroup>
+</Project>

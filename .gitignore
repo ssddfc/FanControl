@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+logs/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+*.log
+tools/pawnio/*.exe
