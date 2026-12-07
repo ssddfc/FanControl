@@ -28,10 +28,10 @@ VM 只订阅 Engine 发布的不可变快照。
 | `FanControl.Domain` | 无 | ✅ 已建 |
 | `FanControl.Abstractions` | 无 | ✅ 已建 |
 | `FanControl.Drivers` | Abstractions、Domain | ✅ 已建 |
-| `FanControl.Engine` | Abstractions、Domain | ⬜ 待建 |
+| `FanControl.Engine` | Abstractions、Domain | ✅ 已建 |
 | `FanControl.ViewModels` | Abstractions | ⬜ 待建 |
 | `FanControl.App` | ViewModels、Drivers、Engine | ⬜ 待建 |
-| `FanControl.Cli` | Engine、Drivers | ⬜ 待建 |
+| `FanControl.Cli` | Engine、Drivers | ✅ 已建 |
 | `FanControl.Tests` | 全部 | ✅ 已建 |
 
 禁止：`Drivers` 引用 `Engine`；`ViewModels` 引用 `Drivers` 或 WinForms。

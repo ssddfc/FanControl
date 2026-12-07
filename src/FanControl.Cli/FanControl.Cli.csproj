@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FanControl.Cli</RootNamespace>
+    <AssemblyName>fanctl</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FanControl.Abstractions\FanControl.Abstractions.csproj" />
+    <ProjectReference Include="..\FanControl.Drivers\FanControl.Drivers.csproj" />
+    <ProjectReference Include="..\FanControl.Engine\FanControl.Engine.csproj" />
+  </ItemGroup>
+</Project>

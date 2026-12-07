@@ -20,6 +20,7 @@ Windows 笔记本（MECHREVO 星耀14 / P916F-PTL，Intel PTL）的**风扇调�
 | 同上 + 硬件测试 | `.\build\verify.ps1 --hardware`（需先装 PawnIO） |
 | 安装 PawnIO | `tools\install-pawnio.cmd`（会弹 UAC，请点“是”） |
 | 硬件自检 | `tools\run-probe.cmd`（自动请求管理员） |
+| 只读诊断（替代探针） | `tools\doctor.cmd`（`fanctl doctor`，自动请求管理员） |
 | 测试日志 | `artifacts\test-logs\<时间戳>\run.log` 与 `failures\` |
 
 本机 `dotnet` 命令指向 `C:\Program Files\dotnet`（只有运行时、没有 SDK）。
