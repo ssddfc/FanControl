@@ -165,7 +165,7 @@ internal sealed partial class MainForm : Form
     private void ApplyBreakpoint(bool force)
     {
         double scale = DeviceDpi / 96.0;
-        bool wide = ClientSize.Width / scale >= 820;
+        bool wide = ClientSize.Width / scale >= 720;
         if (!force && _wide == wide)
         {
             return;
