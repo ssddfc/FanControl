@@ -20,6 +20,7 @@ int exitCode = command switch
     "control" => WriteCommands.ControlTest(options.Duration, options.Confirmed, output),
     "mic" => MicCommand.MicTest(options.MicDevice, options.Seconds, options.ListDevices, output),
     "config" => ConfigCommand.Run(args, options, output),
+    "apply" => ApplyCommand.Run(options, output),
     "stall" => AcousticTests.Stall(output.Write, options.MicDevice, options.StallFrom, options.StallTo, options.StallStep, options.StallHold, options.Confirmed),
     "pulse" => AcousticTests.Pulse(output.Write, options.Duration, options.BurstSeconds, options.IntervalSeconds, options.MicDevice, options.Confirmed),
     "loadtest" => LoadTestCommand.LoadTest(options.Duration, options.CsvPath, options.Confirmed, output),
@@ -54,5 +55,6 @@ int Usage()
     Console.WriteLine("  fanctl pulse [--duration 40] [--burst 2] [--interval 10] [--yes]");
     Console.WriteLine("      闭环下注入瞬时负载，检测转速“冲高后骤降”的脉冲");
     Console.WriteLine("  fanctl config show|path|reset [--yes]   查看/定位/重置配置");
+    Console.WriteLine("  fanctl apply [--profile id] [--duration N] [--yes]   按配置方案跑闭环控制");
     return 64;
 }

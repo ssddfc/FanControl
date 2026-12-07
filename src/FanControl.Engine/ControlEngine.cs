@@ -13,8 +13,6 @@ public sealed class ControlEngine : IControlEngine
 {
     private const int DegradeAfter = 3;
     private const int SafeModeAfter = 10;
-    private const double TemperatureAlpha = 0.2;
-    private const int TargetDeadbandRpm = 150;
 
     private readonly ITemperatureSource _temperature;
     private readonly IFanController _fans;
@@ -22,6 +20,7 @@ public sealed class ControlEngine : IControlEngine
     private readonly ILog _log;
     private readonly TimeSpan _interval;
     private readonly FanCurve? _curve;
+    private readonly ControlTuning _tuning;
     private readonly FanRampLimiter _ramp0;
     private readonly FanRampLimiter _ramp1;
     private readonly CancellationTokenSource _cts = new();
@@ -46,7 +45,8 @@ public sealed class ControlEngine : IControlEngine
         ILog? log = null,
         TimeSpan? interval = null,
         FanCurve? curve = null,
-        int maxRampRpmPerSecond = 800)
+        int maxRampRpmPerSecond = 800,
+        ControlTuning? tuning = null)
     {
         _temperature = temperature;
         _fans = fans;
@@ -54,6 +54,7 @@ public sealed class ControlEngine : IControlEngine
         _log = log ?? NullLog.Instance;
         _interval = interval ?? TimeSpan.FromSeconds(1);
         _curve = curve;
+        _tuning = tuning ?? new ControlTuning();
         _ramp0 = new FanRampLimiter(maxRampRpmPerSecond);
         _ramp1 = new FanRampLimiter(maxRampRpmPerSecond);
         _snapshot = new SystemSnapshot(clock.Now, null, null, null, null, EngineState.Stopped, null);
@@ -116,7 +117,7 @@ public sealed class ControlEngine : IControlEngine
             _lastCelsius = temperature.Value.Celsius;
             _smoothedCelsius = _smoothedCelsius is null
                 ? temperature.Value.Celsius
-                : _smoothedCelsius.Value + (TemperatureAlpha * (temperature.Value.Celsius - _smoothedCelsius.Value));
+                : _smoothedCelsius.Value + (_tuning.TemperatureAlpha * (temperature.Value.Celsius - _smoothedCelsius.Value));
         }
         else
         {
@@ -162,15 +163,15 @@ public sealed class ControlEngine : IControlEngine
         {
             double controlCelsius = _smoothedCelsius ?? temperature.Value.Celsius;
             double desired = _curve.Evaluate(controlCelsius);
-            int want0 = FanLimits.ClampControl(0, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
-            int want1 = FanLimits.ClampControl(1, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
+            int want0 = ClampTarget(0, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
+            int want1 = ClampTarget(1, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
             int next0 = _ramp0.Next(want0, elapsedSeconds);
             int next1 = _ramp1.Next(want1, elapsedSeconds);
             target0 = next0;
             target1 = next1;
 
-            bool changed = Math.Abs(next0 - _lastAppliedFan0) >= TargetDeadbandRpm
-                || Math.Abs(next1 - _lastAppliedFan1) >= TargetDeadbandRpm;
+            bool changed = Math.Abs(next0 - _lastAppliedFan0) >= _tuning.DeadbandRpm
+                || Math.Abs(next1 - _lastAppliedFan1) >= _tuning.DeadbandRpm;
             if (changed)
             {
                 Result<Unit> write0 = _fans.SetTargetRpm(0, next0);
@@ -237,8 +238,14 @@ public sealed class ControlEngine : IControlEngine
         _cts.Dispose();
     }
 
-    private void Loop()
+    private int ClampTarget(int fan, int rpm)
     {
+        int max = Math.Min(fan == 0 ? _tuning.MaxFan0Rpm : _tuning.MaxFan1Rpm, FanLimits.MaxRpm(fan));
+        int min = Math.Max(0, _tuning.MinRpm);
+        return rpm < min ? min : rpm > max ? max : rpm;
+    }
+
+    private void Loop()    {
         while (!_cts.IsCancellationRequested)
         {
             try

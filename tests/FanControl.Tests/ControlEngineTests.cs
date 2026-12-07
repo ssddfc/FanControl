@@ -116,6 +116,20 @@ public static class ControlEngineTests
         Check.Equal(FanLimits.MinControlRpm, fans.Targets[0].Rpm, "控制下限 1000 RPM");
     }
 
+    [Test]
+    public static void Engine_ControlMode_UsesTuningMinimum()
+    {
+        FakeTemperatureSource temperature = new() { Fallback = new Temperature(45) };
+        FakeFanController fans = new();
+        FanCurve curve = Curve((40, 500), (80, 500));
+        ControlTuning tuning = new(MinRpm: 2000);
+        ControlEngine engine = new(temperature, fans, new FakeClock(), null, null, curve, 100_000, tuning);
+
+        engine.Tick();
+
+        Check.Equal(2000, fans.Targets[0].Rpm, "调参下限 2000 生效");
+    }
+
     private static FanCurve Curve(params (double Celsius, int Rpm)[] points)
     {
         bool ok = FanCurve.TryCreate(

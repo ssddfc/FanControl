@@ -9,6 +9,7 @@
 
 ### Added
 
+- `fanctl apply`：按配置方案跑闭环控制（`--profile`/`--duration`/`--yes`），`ControlTuning` 承载下限/上限/限速/死区。
 - 配置持久化：`AppConfig`（schemaVersion/方案/控制参数）、`JsonConfigStore`（原子写、损坏备份回退）、`fanctl config show|path|reset`；4 个配置测试。
 - 音频采集（winmm，16-bit PCM）与 `fanctl mic`（设备列表/电平 dBFS）。
 - `fanctl stall`：逐档降速找最低不停转速；`fanctl pulse`：瞬时负载下检测转速脉冲。

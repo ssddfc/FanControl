@@ -23,6 +23,8 @@ internal sealed record CliOptions
 
     public string CsvPath { get; init; } = string.Empty;
 
+    public string Profile { get; init; } = string.Empty;
+
     public string Values { get; init; } = "30,60,90,120,150,180,193";
 
     public int StallFrom { get; init; } = 3000;
@@ -61,6 +63,7 @@ internal sealed record CliOptions
         int intervalSeconds = 10;
         bool listDevices = args.Contains("--list");
         string csvPath = string.Empty;
+        string profile = string.Empty;
         bool confirmed = args.Contains("--yes");
         string values = "30,60,90,120,150,180,193";
         for (int i = 0; i < args.Length - 1; i++)
@@ -93,6 +96,11 @@ internal sealed record CliOptions
             if (args[i] == "--csv")
             {
                 csvPath = args[i + 1];
+            }
+
+            if (args[i] == "--profile")
+            {
+                profile = args[i + 1];
             }
 
             if (args[i] == "--device" && int.TryParse(args[i + 1], out int parsedDevice))
@@ -143,6 +151,7 @@ internal sealed record CliOptions
             MicDevice = micDevice,
             ListDevices = listDevices,
             CsvPath = csvPath,
+            Profile = profile,
             Values = values,
             StallFrom = stallFrom,
             StallTo = stallTo,
