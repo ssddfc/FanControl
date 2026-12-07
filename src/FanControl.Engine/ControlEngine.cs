@@ -13,7 +13,8 @@ public sealed class ControlEngine : IControlEngine
 {
     private const int DegradeAfter = 3;
     private const int SafeModeAfter = 10;
-    private const double TemperatureAlpha = 0.3;
+    private const double TemperatureAlpha = 0.2;
+    private const int TargetDeadbandRpm = 150;
 
     private readonly ITemperatureSource _temperature;
     private readonly IFanController _fans;
@@ -161,14 +162,15 @@ public sealed class ControlEngine : IControlEngine
         {
             double controlCelsius = _smoothedCelsius ?? temperature.Value.Celsius;
             double desired = _curve.Evaluate(controlCelsius);
-            int want0 = FanLimits.Clamp(0, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
-            int want1 = FanLimits.Clamp(1, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
+            int want0 = FanLimits.ClampControl(0, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
+            int want1 = FanLimits.ClampControl(1, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
             int next0 = _ramp0.Next(want0, elapsedSeconds);
             int next1 = _ramp1.Next(want1, elapsedSeconds);
             target0 = next0;
             target1 = next1;
 
-            bool changed = Math.Abs(next0 - _lastAppliedFan0) >= 50 || Math.Abs(next1 - _lastAppliedFan1) >= 50;
+            bool changed = Math.Abs(next0 - _lastAppliedFan0) >= TargetDeadbandRpm
+                || Math.Abs(next1 - _lastAppliedFan1) >= TargetDeadbandRpm;
             if (changed)
             {
                 Result<Unit> write0 = _fans.SetTargetRpm(0, next0);

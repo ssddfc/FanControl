@@ -19,7 +19,6 @@ public sealed class AudioCapture : IDisposable
     private readonly IntPtr _handle;
     private readonly int _sampleRate;
     private readonly int _bufferBytes;
-    private readonly int _bufferCount = 4;
     private readonly IntPtr[] _headers;
     private readonly IntPtr[] _buffers;
     private readonly Thread _thread;

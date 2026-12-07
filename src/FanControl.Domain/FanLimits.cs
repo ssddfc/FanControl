@@ -11,12 +11,22 @@ public static class FanLimits
     public const int MaxFan0Rpm = 7163;
     public const int MaxFan1Rpm = 6933;
 
+    /// <summary>控制模式下的下限：低于 1000 RPM 时 EC 自身闭环失稳（实测 600–800 会一路掉/一路冲）。</summary>
+    public const int MinControlRpm = 1000;
+
     public static int MaxRpm(int fan) => fan == 0 ? MaxFan0Rpm : MaxFan1Rpm;
 
     public static int Clamp(int fan, int rpm)
     {
         int max = MaxRpm(fan);
         return rpm < MinRpm ? MinRpm : rpm > max ? max : rpm;
+    }
+
+    /// <summary>控制模式使用：同时限制下限 1000 RPM 与峰值上限。</summary>
+    public static int ClampControl(int fan, int rpm)
+    {
+        int max = MaxRpm(fan);
+        return rpm < MinControlRpm ? MinControlRpm : rpm > max ? max : rpm;
     }
 }
 

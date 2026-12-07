@@ -14,6 +14,14 @@ public static class FanPolicyTests
     }
 
     [Test]
+    public static void FanLimits_ClampControl_HasMinimum()
+    {
+        Check.Equal(1000, FanLimits.ClampControl(0, 200), "控制下限 1000");
+        Check.Equal(7163, FanLimits.ClampControl(0, 9000), "控制上限 7163");
+        Check.Equal(3000, FanLimits.ClampControl(0, 3000), "范围内不变");
+    }
+
+    [Test]
     public static void FanCurve_InterpolatesLinearly()
     {
         bool ok = FanCurve.TryCreate(

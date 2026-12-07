@@ -83,8 +83,37 @@ public static class ControlEngineTests
         temperature.Fallback = new Temperature(50);
         engine.Tick();
 
-        // 平滑温度 = 70 + 0.3 × (50 − 70) = 64 → 曲线 4600，而不是瞬时 50 °C 的 2500
-        Check.Equal(4600, fans.Targets[^1].Rpm, "应使用平滑温度");
+        // 平滑温度 = 70 + 0.2 × (50 − 70) = 66 → 曲线 4900，而不是瞬时 50 °C 的 2500
+        Check.Equal(4900, fans.Targets[^1].Rpm, "应使用平滑温度");
+    }
+
+    [Test]
+    public static void Engine_ControlMode_IgnoresSmallTargetChange()
+    {
+        FakeTemperatureSource temperature = new() { Fallback = new Temperature(70) };
+        FakeFanController fans = new();
+        FanCurve curve = Curve((40, 1000), (80, 5000));
+        ControlEngine engine = new(temperature, fans, new FakeClock(), null, null, curve, 100_000);
+
+        engine.Tick();
+        Check.Equal(2, fans.Targets.Count, "第一拍写入两路");
+
+        temperature.Fallback = new Temperature(71);
+        engine.Tick();
+        Check.Equal(2, fans.Targets.Count, "变化 100 RPM 小于 150 迟滞，不应重写");
+    }
+
+    [Test]
+    public static void Engine_ControlMode_ClampsToMinimum1000()
+    {
+        FakeTemperatureSource temperature = new() { Fallback = new Temperature(45) };
+        FakeFanController fans = new();
+        FanCurve curve = Curve((40, 200), (80, 500));
+        ControlEngine engine = new(temperature, fans, new FakeClock(), null, null, curve, 100_000);
+
+        engine.Tick();
+
+        Check.Equal(FanLimits.MinControlRpm, fans.Targets[0].Rpm, "控制下限 1000 RPM");
     }
 
     private static FanCurve Curve(params (double Celsius, int Rpm)[] points)
