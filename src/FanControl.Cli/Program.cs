@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using FanControl.Abstractions;
@@ -21,6 +22,8 @@ for (int i = 0; i < args.Length - 1; i++)
 int raw = 120;
 int seconds = 4;
 int rpmTarget = 4000;
+int duration = 120;
+string csvPath = string.Empty;
 bool confirmed = args.Contains("--yes");
 string values = "30,60,90,120,150,180,193";
 for (int i = 0; i < args.Length - 1; i++)
@@ -44,6 +47,16 @@ for (int i = 0; i < args.Length - 1; i++)
     {
         rpmTarget = parsedRpm;
     }
+
+    if (args[i] == "--duration" && int.TryParse(args[i + 1], out int parsedDuration))
+    {
+        duration = parsedDuration;
+    }
+
+    if (args[i] == "--csv")
+    {
+        csvPath = args[i + 1];
+    }
 }
 
 void Write(string text)
@@ -62,6 +75,7 @@ int exitCode = command switch
     "auto" => AutoRestore(),
     "sweep" => Sweep(values, seconds, confirmed),
     "rpm-test" => RpmTest(rpmTarget, seconds, confirmed),
+    "loadtest" => LoadTest(duration, confirmed),
     _ => Usage(),
 };
 
@@ -91,6 +105,8 @@ int Usage()
     Console.WriteLine("      梯度写入并打印原始高低字节，用于校准转速读取");
     Console.WriteLine("  fanctl rpm-test --rpm 5000 [--seconds N] [--yes] [--out <文件>]");
     Console.WriteLine("      用 D7/D8 设定目标转速，验证转速编码（读取原始字节）");
+    Console.WriteLine("  fanctl loadtest [--duration 120] [--csv <文件>] [--yes] [--out <文件>]");
+    Console.WriteLine("      满核负载 + 自动模式下监测功耗/温度/转速，输出 CSV 与峰值");
     return 64;
 }
 
@@ -230,6 +246,164 @@ int RpmTest(int rpm, int holdSeconds, bool confirmed)
 
     Thread.Sleep(TimeSpan.FromSeconds(3));
     Write($"恢复后    {Describe(ec)}");
+    return 0;
+}
+
+int LoadTest(int durationSeconds, bool confirmedLoad)
+{
+    fileLines = new List<string>();
+
+    if (durationSeconds is < 10 or > 600)
+    {
+        Write($"--duration 必须在 10–600：{durationSeconds}");
+        return 64;
+    }
+
+    if (!confirmedLoad)
+    {
+        Write($"[dry-run] 满核负载 {durationSeconds}s，只读监测功耗/温度/转速，EC 保持自动。加 --yes 执行。");
+        return 0;
+    }
+
+    Result<MsrTelemetry> telemetryResult = MsrTelemetry.Create(new SystemClock());
+    if (!telemetryResult.IsOk)
+    {
+        Write($"MSR 不可用：{telemetryResult.Error}");
+        return 3;
+    }
+
+    using MsrTelemetry telemetry = telemetryResult.Value;
+
+    Result<InpOutClient> port = InpOutClient.Open();
+    if (!port.IsOk)
+    {
+        Write($"驱动不可用：{port.Error}");
+        return 3;
+    }
+
+    using InpOutClient client = port.Value;
+    SystemClock clock = new();
+    EcController ec = new(new InpOutPortIo(client), clock);
+
+    Result<Unit> init = ec.Initialize();
+    if (!init.IsOk)
+    {
+        Write($"EC 初始化失败：{init.Error}");
+        return 3;
+    }
+
+    Result<Unit> auto = ec.RestoreAuto();
+    Write(auto.IsOk ? "EC 自动模式已确认（D5/10）" : $"恢复自动失败：{auto.Error}");
+
+    Result<PowerLimitState> limits = telemetry.ReadPowerLimits();
+    if (limits.IsOk)
+    {
+        Write($"PL1 {limits.Value.Pl1Watts:0.#} W   PL2 {limits.Value.Pl2Watts:0.#} W   时间窗 {limits.Value.DurationSeconds:0.#} s");
+    }
+
+    string csv = string.IsNullOrEmpty(csvPath)
+        ? Path.Combine(Path.GetTempPath(), $"fancontrol-load-{DateTime.Now:yyyyMMdd-HHmmss}.csv")
+        : csvPath;
+
+    string? csvDirectory = Path.GetDirectoryName(csv);
+    if (!string.IsNullOrEmpty(csvDirectory))
+    {
+        Directory.CreateDirectory(csvDirectory);
+    }
+
+    using CancellationTokenSource cts = new();
+    List<Thread> workers = new();
+    for (int i = 0; i < Environment.ProcessorCount; i++)
+    {
+        Thread worker = new(() =>
+        {
+            double x = 1.0;
+            while (!cts.IsCancellationRequested)
+            {
+                x = Math.Sqrt(x + 1.0001);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = $"load-{i}",
+        };
+        worker.Start();
+        workers.Add(worker);
+    }
+
+    Write($"开始满核负载：{durationSeconds}s，线程 {workers.Count} ...");
+
+    List<(double T, double Watts, double Celsius, int Rpm0, int Rpm1)> samples = new();
+    using (StreamWriter writer = new(csv, false, new UTF8Encoding(false)))
+    {
+        writer.WriteLine("t_s,power_w,temp_c,rpm0,rpm1,pl1_w,pl2_w");
+        Stopwatch watch = Stopwatch.StartNew();
+        DateTimeOffset start = clock.Now;
+
+        while (watch.Elapsed.TotalSeconds < durationSeconds)
+        {
+            Thread.Sleep(500);
+            double t = (clock.Now - start).TotalSeconds;
+
+            Result<double> power = telemetry.ReadPackagePowerWatts();
+            double watts = power.IsOk && power.Value > 0 ? power.Value : -1;
+
+            Result<double> temperature = telemetry.ReadCpuCelsius();
+            double celsius = temperature.IsOk ? temperature.Value : -1;
+
+            Result<(byte Low, byte High)> fan0 = ec.ReadRpmBytes(0);
+            Result<(byte Low, byte High)> fan1 = ec.ReadRpmBytes(1);
+            int rpm0 = fan0.IsOk ? fan0.Value.Low + (256 * fan0.Value.High) : -1;
+            int rpm1 = fan1.IsOk ? fan1.Value.Low + (256 * fan1.Value.High) : -1;
+
+            double pl1 = limits.IsOk ? limits.Value.Pl1Watts : -1;
+            double pl2 = limits.IsOk ? limits.Value.Pl2Watts : -1;
+            writer.WriteLine($"{t:0.0},{watts:0.0},{celsius:0.0},{rpm0},{rpm1},{pl1:0.0},{pl2:0.0}");
+            samples.Add((t, watts, celsius, rpm0, rpm1));
+
+            if (samples.Count % 10 == 0)
+            {
+                Write($"t={t,5:0}s  {watts,6:0.0} W  {celsius,5:0.0} °C  {rpm0,5} / {rpm1,5} RPM");
+            }
+        }
+    }
+
+    cts.Cancel();
+    foreach (Thread worker in workers)
+    {
+        worker.Join(TimeSpan.FromSeconds(2));
+    }
+
+    Write("负载结束，观察 10s 回落 ...");
+    for (int i = 0; i < 20; i++)
+    {
+        Thread.Sleep(500);
+        Result<double> power = telemetry.ReadPackagePowerWatts();
+        Result<double> temperature = telemetry.ReadCpuCelsius();
+        Result<(byte Low, byte High)> fan0 = ec.ReadRpmBytes(0);
+        Result<(byte Low, byte High)> fan1 = ec.ReadRpmBytes(1);
+        int rpm0 = fan0.IsOk ? fan0.Value.Low + (256 * fan0.Value.High) : -1;
+        int rpm1 = fan1.IsOk ? fan1.Value.Low + (256 * fan1.Value.High) : -1;
+        double watts = power.IsOk ? power.Value : -1;
+        double celsius = temperature.IsOk ? temperature.Value : -1;
+        samples.Add((durationSeconds + ((i + 1) * 0.5), watts, celsius, rpm0, rpm1));
+    }
+
+    List<(double T, double Watts, double Celsius, int Rpm0, int Rpm1)> loadWindow = samples
+        .Where(s => s.T <= durationSeconds && s.Watts > 0)
+        .ToList();
+
+    double maxWatts = loadWindow.Count > 0 ? loadWindow.Max(s => s.Watts) : 0;
+    double avgLast30 = loadWindow.Where(s => s.T > durationSeconds - 30).Select(s => s.Watts).DefaultIfEmpty(0).Average();
+    double maxCelsius = samples.Count > 0 ? samples.Max(s => s.Celsius) : 0;
+    int maxRpm = samples.Count > 0 ? samples.Max(s => Math.Max(s.Rpm0, s.Rpm1)) : 0;
+
+    Write(string.Empty);
+    Write($"最高功耗    {maxWatts:0.0} W");
+    Write($"末 30s 均值 {avgLast30:0.0} W");
+    Write($"最高温度    {maxCelsius:0.0} °C");
+    Write($"最高转速    {maxRpm} RPM");
+    Write($"CSV         {csv}");
     return 0;
 }
 

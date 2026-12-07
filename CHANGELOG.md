@@ -4,6 +4,8 @@
 
 ### Added
 
+- `fanctl loadtest`：满核负载 + 自动模式监测（RAPL 功耗、温度、双转速、PL1/PL2），输出 CSV 与峰值摘要。
+- `MsrTelemetry`：RAPL 功耗、CPU 温度、PL1/PL2 只读遥测。
 - 仓库骨架：`Domain` / `Abstractions` / `Drivers` / `Engine` / `Cli` / `Tests`，构建与测试脚本、S0–S3 分级文档体系。
 - PawnIO 客户端（设备打开、模块加载、按函数名执行）与内嵌 `IntelMSR.bin`、`LpcIO.bin`（LGPL-2.1）。
 - inpoutx64 后端与共用 `NativeIo`；`IPortIo` / `IClock` 抽象。
@@ -29,3 +31,4 @@
 
 - EC 初始化成功，模式 `0x03`，待机 ≈2600–2700 RPM。
 - 写入 → 读回 → 恢复自动的完整链路在真机通过，探针退出码 0。
+- 自动控制负载测试（16 线程 120 s）：PL1 38 W / PL2 45 W，峰值 50.6 W，末 30 s 均值 37.9 W；最高温度 88 °C；最高转速 7163 RPM。
