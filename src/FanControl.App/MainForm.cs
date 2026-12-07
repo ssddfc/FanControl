@@ -19,6 +19,7 @@ internal sealed partial class MainForm : Form
     private readonly TableLayoutPanel _wideBody = new();
     private readonly TableLayoutPanel _narrowBody = new();
     private readonly TableLayoutPanel _leftStack = new();
+    private readonly Panel _content = new();
     private bool? _wide;
 
     public MainForm(RuntimeController runtime, ConfigLoadResult loaded)
@@ -64,6 +65,11 @@ internal sealed partial class MainForm : Form
         base.OnResize(e);
         if (IsHandleCreated)
         {
+            if (_wide == false)
+            {
+                _root.Width = ClientSize.Width - (VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0);
+            }
+
             ApplyBreakpoint(force: false);
         }
     }
@@ -136,17 +142,23 @@ internal sealed partial class MainForm : Form
         _narrowBody.ColumnCount = 1;
         _narrowBody.RowCount = 4;
         _narrowBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 22));
-        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
-        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 22));
-        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 14));
+        for (int i = 0; i < 4; i++)
+        {
+            _narrowBody.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        }
 
-        Panel content = new() { Dock = DockStyle.Fill, Padding = new Padding(LogicalToDeviceUnits(10)) };
-        content.Controls.Add(_wideBody);
-        content.Controls.Add(_narrowBody);
+        _narrowBody.AutoSize = true;
+        _narrowBody.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+
+        _content.Dock = DockStyle.Fill;
+        _content.Padding = new Padding(LogicalToDeviceUnits(10));
+        _content.AutoSize = true;
+        _content.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _content.Controls.Add(_wideBody);
+        _content.Controls.Add(_narrowBody);
 
         _root.Controls.Add(_header, 0, 0);
-        _root.Controls.Add(content, 0, 1);
+        _root.Controls.Add(_content, 0, 1);
         Controls.Add(_root);
     }
 
@@ -181,6 +193,36 @@ internal sealed partial class MainForm : Form
             _narrowBody.Controls.Add(_curveCard, 0, 1);
             _narrowBody.Controls.Add(_powerCard, 0, 2);
             _narrowBody.Controls.Add(_logCard, 0, 3);
+        }
+
+        if (wide)
+        {
+            AutoScroll = false;
+            _root.Dock = DockStyle.Fill;
+            _root.AutoSize = false;
+            _root.RowStyles[1] = new RowStyle(SizeType.Percent, 100);
+            _content.Dock = DockStyle.Fill;
+            _content.AutoSize = false;
+            _content.AutoSizeMode = AutoSizeMode.GrowOnly;
+            foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _logCard })
+            {
+                card.MinimumSize = Size.Empty;
+            }
+        }
+        else
+        {
+            AutoScroll = true;
+            _root.Dock = DockStyle.Top;
+            _root.AutoSize = true;
+            _root.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            _root.RowStyles[1] = new RowStyle(SizeType.AutoSize);
+            _content.Dock = DockStyle.Top;
+            _content.AutoSize = true;
+            _content.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            _statusCard.MinimumSize = new Size(0, LogicalToDeviceUnits(170));
+            _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(300));
+            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(210));
+            _logCard.MinimumSize = new Size(0, LogicalToDeviceUnits(150));
         }
 
         ResumeLayout(true);
