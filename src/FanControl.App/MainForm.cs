@@ -1,10 +1,9 @@
 using FanControl.Abstractions;
-using FanControl.App.Ui;
 using FanControl.Drivers.Config;
 
 namespace FanControl.App;
 
-/// <summary>卡片化主窗口：TableLayoutPanel 网格布局，宽屏两列、窄屏单列，矮屏可滚动。</summary>
+/// <summary>卡片主窗口：预建宽/窄两套网格容器，断点时只搬卡片，不重建样式。</summary>
 internal sealed partial class MainForm : Form
 {
     private readonly RuntimeController _runtime;
@@ -17,7 +16,8 @@ internal sealed partial class MainForm : Form
 
     private readonly TableLayoutPanel _root = new();
     private readonly TableLayoutPanel _header = new();
-    private readonly TableLayoutPanel _body = new();
+    private readonly TableLayoutPanel _wideBody = new();
+    private readonly TableLayoutPanel _narrowBody = new();
     private readonly TableLayoutPanel _leftStack = new();
     private bool? _wide;
 
@@ -36,14 +36,12 @@ internal sealed partial class MainForm : Form
         ClientSize = new Size(980, 680);
         MinimumSize = new Size(560, 480);
         StartPosition = FormStartPosition.CenterScreen;
-        AutoScroll = true;
 
         BuildHeader();
         BuildStatusCard();
         BuildCurveCard();
         BuildPowerCard();
         BuildLogCard();
-
         BuildLayout();
 
         _liveTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -92,8 +90,7 @@ internal sealed partial class MainForm : Form
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _root.Padding = new Padding(LogicalToDeviceUnits(16), LogicalToDeviceUnits(10),
-            LogicalToDeviceUnits(16), LogicalToDeviceUnits(16));
+        _root.Padding = Padding.Empty;
 
         _header.Dock = DockStyle.Fill;
         _header.AutoSize = true;
@@ -103,10 +100,9 @@ internal sealed partial class MainForm : Form
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        _header.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(10));
+        _header.Margin = new Padding(LogicalToDeviceUnits(16), LogicalToDeviceUnits(12), LogicalToDeviceUnits(16), LogicalToDeviceUnits(4));
 
         _title.Margin = new Padding(0, 0, LogicalToDeviceUnits(18), 0);
-        _enableCheck.Margin = new Padding(0, 0, 0, 0);
         _enableCheck.Anchor = AnchorStyles.Left;
         _profiles.Anchor = AnchorStyles.Right;
 
@@ -115,82 +111,80 @@ internal sealed partial class MainForm : Form
         _header.Controls.Add(new Panel { Dock = DockStyle.Fill }, 2, 0);
         _header.Controls.Add(_profiles, 3, 0);
 
-        _body.Dock = DockStyle.Fill;
-        _body.ColumnCount = 2;
-        _body.RowCount = 1;
+        foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _logCard })
+        {
+            card.Dock = DockStyle.Fill;
+            card.Margin = new Padding(LogicalToDeviceUnits(6));
+        }
+
+        _wideBody.Dock = DockStyle.Fill;
+        _wideBody.ColumnCount = 2;
+        _wideBody.RowCount = 1;
+        _wideBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
+        _wideBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
+        _wideBody.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         _leftStack.Dock = DockStyle.Fill;
         _leftStack.ColumnCount = 1;
         _leftStack.RowCount = 3;
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _leftStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 36));
+
+        _narrowBody.Dock = DockStyle.Fill;
+        _narrowBody.ColumnCount = 1;
+        _narrowBody.RowCount = 4;
+        _narrowBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 22));
+        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
+        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 22));
+        _narrowBody.RowStyles.Add(new RowStyle(SizeType.Percent, 14));
+
+        Panel content = new() { Dock = DockStyle.Fill, Padding = new Padding(LogicalToDeviceUnits(10)) };
+        content.Controls.Add(_wideBody);
+        content.Controls.Add(_narrowBody);
 
         _root.Controls.Add(_header, 0, 0);
-        _root.Controls.Add(_body, 0, 1);
+        _root.Controls.Add(content, 0, 1);
         Controls.Add(_root);
     }
 
     private void ApplyBreakpoint(bool force)
     {
         double scale = DeviceDpi / 96.0;
-        bool wide = ClientSize.Width / scale >= 900;
+        bool wide = ClientSize.Width / scale >= 820;
         if (!force && _wide == wide)
         {
             return;
         }
 
         _wide = wide;
-        _body.SuspendLayout();
-        _body.Controls.Clear();
+        SuspendLayout();
+        _wideBody.Visible = wide;
+        _narrowBody.Visible = !wide;
+        _wideBody.Controls.Clear();
+        _narrowBody.Controls.Clear();
         _leftStack.Controls.Clear();
-        _body.ColumnStyles.Clear();
-        _body.RowStyles.Clear();
 
         if (wide)
         {
-            _body.ColumnCount = 2;
-            _body.RowCount = 1;
-            _body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
-            _body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
-            _body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-            _leftStack.ColumnCount = 1;
-            _leftStack.RowCount = 3;
-            _leftStack.RowStyles.Clear();
-            _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _leftStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
             _leftStack.Controls.Add(_statusCard, 0, 0);
             _leftStack.Controls.Add(_powerCard, 0, 1);
             _leftStack.Controls.Add(_logCard, 0, 2);
-            _body.Controls.Add(_leftStack, 0, 0);
-            _body.Controls.Add(_curveCard, 1, 0);
-            _body.Margin = Padding.Empty;
+            _wideBody.Controls.Add(_leftStack, 0, 0);
+            _wideBody.Controls.Add(_curveCard, 1, 0);
         }
         else
         {
-            _body.ColumnCount = 1;
-            _body.RowCount = 4;
-            _body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            _body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _body.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
-            _body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _body.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
-            _body.Margin = Padding.Empty;
-
-            _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(200));
-            _logCard.MinimumSize = new Size(0, LogicalToDeviceUnits(90));
-
-            _body.Controls.Add(_statusCard, 0, 0);
-            _body.Controls.Add(_curveCard, 0, 1);
-            _body.Controls.Add(_powerCard, 0, 2);
-            _body.Controls.Add(_logCard, 0, 3);
+            _narrowBody.Controls.Add(_statusCard, 0, 0);
+            _narrowBody.Controls.Add(_curveCard, 0, 1);
+            _narrowBody.Controls.Add(_powerCard, 0, 2);
+            _narrowBody.Controls.Add(_logCard, 0, 3);
         }
 
-        _body.ResumeLayout(true);
-        _root.PerformLayout();
+        ResumeLayout(true);
+        PerformLayout();
     }
 
     private void RefreshLive()

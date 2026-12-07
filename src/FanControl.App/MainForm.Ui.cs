@@ -60,19 +60,13 @@ internal sealed partial class MainForm
 
     private void BuildStatusCard()
     {
-        _statusText.AutoSize = true;
-        _statusText.MaximumSize = new Size(LogicalToDeviceUnits(300), 0);
+        _statusText.AutoSize = false;
+        _statusText.Dock = DockStyle.Top;
+        _statusText.Height = LogicalToDeviceUnits(128);
 
-        FlowLayoutPanel flow = new()
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-        };
-        flow.Controls.Add(_statusText);
 
         _statusCard.Padding = new Padding(LogicalToDeviceUnits(18));
-        _statusCard.Controls.Add(flow);
+        _statusCard.Controls.Add(_statusText);
     }
 
     private void BuildCurveCard()
