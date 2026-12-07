@@ -4,6 +4,7 @@ using FanControl.Drivers;
 using FanControl.Drivers.Config;
 using FanControl.Drivers.Ec;
 using FanControl.Engine;
+using FanControl.Host;
 
 namespace FanControl.Cli.Commands;
 
@@ -28,10 +29,7 @@ internal static class ApplyCommand
             return 3;
         }
 
-        bool ok = FanCurve.TryCreate(
-            profile.Curve.Select(p => new FanCurvePoint(p.Celsius, p.Rpm)),
-            out FanCurve? curve,
-            out string? curveError);
+        bool ok = profile.TryCreateCurve(out FanCurve? curve, out string? curveError);
 
         if (!ok || curve is null)
         {
@@ -55,49 +53,21 @@ internal static class ApplyCommand
             return 0;
         }
 
-        Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
-        if (!temperature.IsOk)
+        Result<FanRuntime> created = FanRuntime.Start(curve, config.Control);
+        if (!created.IsOk)
         {
-            output.Write($"温度源不可用：{temperature.Error}");
+            output.Write($"启动失败：{created.Error}");
             return 3;
         }
 
-        using CpuTemperatureSource source = temperature.Value;
-
-        Result<InpOutClient> port = InpOutClient.Open();
-        if (!port.IsOk)
-        {
-            output.Write($"驱动不可用：{port.Error}");
-            return 3;
-        }
-
-        using InpOutClient client = port.Value;
-        SystemClock clock = new();
-        EcFanReader fans = new(new InpOutPortIo(client), clock);
-        using ControlEngine engine = new(
-            source,
-            fans,
-            clock,
-            NullLog.Instance,
-            TimeSpan.FromMilliseconds(config.Control.TickMs),
-            curve,
-            config.Control.RampRpmPerSecond,
-            tuning);
-
-        Result<Unit> started = engine.Start();
-        if (!started.IsOk)
-        {
-            output.Write($"启动失败：{started.Error}");
-            return 3;
-        }
-
-        SystemSnapshot last = engine.Snapshot;
+        using FanRuntime runtime = created.Value;
+        SystemSnapshot last = runtime.Snapshot;
         try
         {
             for (int i = 1; i <= duration; i++)
             {
                 Thread.Sleep(TimeSpan.FromSeconds(1));
-                SystemSnapshot snapshot = engine.Snapshot;
+                SystemSnapshot snapshot = runtime.Snapshot;
                 output.Write(
                     $"t+{i,3}s  {snapshot.State,-10} 温度 {(snapshot.CpuCelsius is { } c ? $"{c:0.0}" : "-"),5} °C  " +
                     $"目标 {(snapshot.TargetFan0Rpm?.ToString() ?? "-"),6}  实测 {(snapshot.Fan0Rpm?.ToString() ?? "-"),6} RPM");
@@ -105,8 +75,7 @@ internal static class ApplyCommand
         }
         finally
         {
-            last = engine.Snapshot;
-            engine.Stop();
+            last = runtime.Snapshot;
         }
 
         output.Write($"已停止并恢复自动；停止前实测 {last.Fan0Rpm?.ToString() ?? "-"} RPM");

@@ -1,19 +1,14 @@
 using FanControl.Abstractions;
 using FanControl.Domain;
-using FanControl.Drivers;
 using FanControl.Drivers.Config;
-using FanControl.Drivers.Ec;
-using FanControl.Engine;
+using FanControl.Host;
 
 namespace FanControl.App;
 
-/// <summary>托盘进程的运行时：加载配置、起停 Engine、切换方案。</summary>
+/// <summary>托盘进程的运行时：加载配置、起停 FanRuntime、切换方案。</summary>
 internal sealed class RuntimeController : IDisposable
 {
-    private readonly SystemClock _clock = new();
-    private ControlEngine? _engine;
-    private CpuTemperatureSource? _temperature;
-    private InpOutClient? _client;
+    private FanRuntime? _runtime;
 
     public RuntimeController(AppConfig config) => Config = config;
 
@@ -23,7 +18,7 @@ internal sealed class RuntimeController : IDisposable
 
     public string? ActiveProfile { get; private set; }
 
-    public SystemSnapshot Snapshot => _engine?.Snapshot
+    public SystemSnapshot Snapshot => _runtime?.Snapshot
         ?? new SystemSnapshot(DateTimeOffset.Now, null, null, null, null, EngineState.Stopped, Status);
 
     public bool StartProfile(string profileId)
@@ -37,62 +32,20 @@ internal sealed class RuntimeController : IDisposable
             return false;
         }
 
-        bool ok = FanCurve.TryCreate(
-            profile.Curve.Select(p => new FanCurvePoint(p.Celsius, p.Rpm)),
-            out FanCurve? curve,
-            out string? curveError);
-
-        if (!ok || curve is null)
+        if (!profile.TryCreateCurve(out FanCurve? curve, out string? curveError) || curve is null)
         {
             Status = $"曲线无效：{curveError}";
             return false;
         }
 
-        Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
-        if (!temperature.IsOk)
+        Result<FanRuntime> created = FanRuntime.Start(curve, Config.Control);
+        if (!created.IsOk)
         {
-            Status = temperature.Error!.Message;
+            Status = created.Error!.Message;
             return false;
         }
 
-        Result<InpOutClient> client = InpOutClient.Open();
-        if (!client.IsOk)
-        {
-            temperature.Value.Dispose();
-            Status = client.Error!.Message;
-            return false;
-        }
-
-        ControlTuning tuning = new(
-            Config.Control.MinRpm,
-            Config.Control.MaxRpmFan0,
-            Config.Control.MaxRpmFan1,
-            Config.Control.DeadbandRpm);
-
-        EcFanReader fans = new(new InpOutPortIo(client.Value), _clock);
-        ControlEngine engine = new(
-            temperature.Value,
-            fans,
-            _clock,
-            NullLog.Instance,
-            TimeSpan.FromMilliseconds(Config.Control.TickMs),
-            curve,
-            Config.Control.RampRpmPerSecond,
-            tuning);
-
-        Result<Unit> started = engine.Start();
-        if (!started.IsOk)
-        {
-            engine.Dispose();
-            client.Value.Dispose();
-            temperature.Value.Dispose();
-            Status = started.Error!.Message;
-            return false;
-        }
-
-        _engine = engine;
-        _client = client.Value;
-        _temperature = temperature.Value;
+        _runtime = created.Value;
         ActiveProfile = profile.Id;
         Status = $"运行中：{profile.Name}";
         return true;
@@ -106,12 +59,8 @@ internal sealed class RuntimeController : IDisposable
 
     public void StopEngine()
     {
-        _engine?.Dispose();
-        _engine = null;
-        _temperature?.Dispose();
-        _temperature = null;
-        _client?.Dispose();
-        _client = null;
+        _runtime?.Dispose();
+        _runtime = null;
         ActiveProfile = null;
     }
 

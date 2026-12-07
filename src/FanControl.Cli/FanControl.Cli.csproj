@@ -9,5 +9,6 @@
     <ProjectReference Include="..\FanControl.Domain\FanControl.Domain.csproj" />
     <ProjectReference Include="..\FanControl.Drivers\FanControl.Drivers.csproj" />
     <ProjectReference Include="..\FanControl.Engine\FanControl.Engine.csproj" />
+    <ProjectReference Include="..\FanControl.Host\FanControl.Host.csproj" />
   </ItemGroup>
 </Project>

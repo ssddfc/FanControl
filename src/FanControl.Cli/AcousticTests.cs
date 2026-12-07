@@ -4,6 +4,7 @@ using FanControl.Drivers;
 using FanControl.Drivers.Audio;
 using FanControl.Drivers.Ec;
 using FanControl.Engine;
+using FanControl.Host;
 
 namespace FanControl.Cli;
 
@@ -153,15 +154,6 @@ internal static class AcousticTests
             return 0;
         }
 
-        Result<InpOutClient> port = InpOutClient.Open();
-        if (!port.IsOk)
-        {
-            write($"驱动不可用：{port.Error}");
-            return 3;
-        }
-
-        using InpOutClient client = port.Value;
-
         bool curveOk = FanCurve.TryCreate(
             new[]
             {
@@ -180,24 +172,16 @@ internal static class AcousticTests
             return 3;
         }
 
-        Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
-        if (!temperature.IsOk)
+        ControlSettingsConfig settings = new() { TickMs = 250 };
+        Result<FanRuntime> created = FanRuntime.Start(curve, settings);
+        if (!created.IsOk)
         {
-            write($"温度源不可用：{temperature.Error}");
+            write($"启动失败：{created.Error}");
             return 3;
         }
 
-        using CpuTemperatureSource source = temperature.Value;
-        SystemClock clock = new();
-        EcFanReader fans = new(new InpOutPortIo(client), clock);
-        using ControlEngine engine = new(source, fans, clock, NullLog.Instance, TimeSpan.FromMilliseconds(250), curve);
-
-        Result<Unit> started = engine.Start();
-        if (!started.IsOk)
-        {
-            write($"启动失败：{started.Error}");
-            return 3;
-        }
+        using FanRuntime runtime = created.Value;
+        ControlEngine engine = runtime.Engine;
 
         using CancellationTokenSource cts = new();
         int burstThreads = Math.Max(2, Environment.ProcessorCount / 4);
@@ -253,7 +237,6 @@ internal static class AcousticTests
         }
 
         cts.Cancel();
-        engine.Stop();
 
         int worstRise = 0;
         int worstDrop = 0;

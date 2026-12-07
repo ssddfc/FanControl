@@ -3,6 +3,7 @@ using FanControl.Drivers;
 using FanControl.Drivers.Ec;
 using FanControl.Domain;
 using FanControl.Engine;
+using FanControl.Host;
 
 namespace FanControl.Cli.Commands;
 
@@ -203,43 +204,32 @@ internal static class WriteCommands
             return 3;
         }
 
-        Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
-        if (!temperature.IsOk)
+        ControlSettingsConfig settings = new()
         {
-            output.Write($"温度源不可用：{temperature.Error}");
+            TickMs = 1000,
+            MinRpm = FanLimits.MinControlRpm,
+            MaxRpmFan0 = FanLimits.MaxFan0Rpm,
+            MaxRpmFan1 = FanLimits.MaxFan1Rpm,
+            RampRpmPerSecond = 800,
+            DeadbandRpm = 150,
+        };
+
+        Result<FanRuntime> created = FanRuntime.Start(curve, settings);
+        if (!created.IsOk)
+        {
+            output.Write($"启动失败：{created.Error}");
             return 3;
         }
 
-        using CpuTemperatureSource source = temperature.Value;
-
-        Result<InpOutClient> port = InpOutClient.Open();
-        if (!port.IsOk)
-        {
-            output.Write($"驱动不可用：{port.Error}");
-            return 3;
-        }
-
-        using InpOutClient client = port.Value;
-        SystemClock clock = new();
-        EcFanReader fans = new(new InpOutPortIo(client), clock);
-        using ControlEngine engine = new(source, fans, clock, NullLog.Instance, TimeSpan.FromSeconds(1), curve);
-
-        Result<Unit> started = engine.Start();
-        if (!started.IsOk)
-        {
-            output.Write($"启动失败：{started.Error}");
-            return 3;
-        }
-
-        SystemSnapshot last = engine.Snapshot;
+        using FanRuntime runtime = created.Value;
+        SystemSnapshot last = runtime.Snapshot;
         try
         {
-            LogSnapshots(engine, seconds, output);
+            LogSnapshots(runtime.Engine, seconds, output);
         }
         finally
         {
-            last = engine.Snapshot;
-            engine.Stop();
+            last = runtime.Snapshot;
         }
 
         Thread.Sleep(TimeSpan.FromSeconds(2));

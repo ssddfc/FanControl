@@ -6,6 +6,7 @@
     <Project Path="src/FanControl.Domain/FanControl.Domain.csproj" />
     <Project Path="src/FanControl.Drivers/FanControl.Drivers.csproj" />
     <Project Path="src/FanControl.Engine/FanControl.Engine.csproj" />
+    <Project Path="src/FanControl.Host/FanControl.Host.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FanControl.Tests/FanControl.Tests.csproj" />
