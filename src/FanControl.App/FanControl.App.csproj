@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <RootNamespace>FanControl.App</RootNamespace>
     <AssemblyName>FanControl</AssemblyName>
   </PropertyGroup>

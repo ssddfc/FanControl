@@ -20,6 +20,7 @@ tools\doctor.cmd            # 硬件自检（自动请求管理员）
 src\FanControl.App\bin\Debug\net10.0-windows\FanControl.exe --tray
 FanControl.exe --install-autostart    # 登录自启（计划任务，最高权限，无 UAC）
 FanControl.exe --remove-autostart
+FanControl.exe --create-shortcut      # 在桌面创建带图标的快捷方式
 ```
 
 托盘图标右键：状态、方案切换、恢复自动、开机自启、打开配置目录、退出。

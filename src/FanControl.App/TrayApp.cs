@@ -83,7 +83,7 @@ internal sealed class TrayApp : IDisposable
 
         _icon = new NotifyIcon
         {
-            Icon = SystemIcons.Shield,
+            Icon = LoadAppIcon(),
             Text = "FanControl",
             Visible = true,
             ContextMenuStrip = _menu,
@@ -112,6 +112,21 @@ internal sealed class TrayApp : IDisposable
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
+    }
+
+    private static Icon LoadAppIcon()
+    {
+        string? executable = Environment.ProcessPath;
+        if (executable is not null)
+        {
+            Icon? extracted = Icon.ExtractAssociatedIcon(executable);
+            if (extracted is not null)
+            {
+                return extracted;
+            }
+        }
+
+        return SystemIcons.Shield;
     }
 
     private void ShowStatus()

@@ -4,6 +4,7 @@
 
 ### Added
 
+- 应用图标 `src/FanControl.App/app.ico`（蓝底白色风扇，7 种尺寸），嵌入 exe 并用于托盘；`FanControl.exe --create-shortcut` 与 `tools/create-shortcut.ps1` 创建桌面快捷方式。
 - PawnIO 自写 EC 模块源码 `src/PawnIoModules/MechrevoPTLEC.p`（仅 0x68/0x6C）与集成文档 `docs/PAWNIO-MODULE.md`（编译、签名、上游提交、接入步骤）。
 - 发布脚本 `build/publish.ps1`：单文件产出 `FanControl.exe` / `fanctl.exe`；`fanctl --version` 输出版本 + 提交哈希。
 - 状态窗口：托盘双击打开，每秒刷新状态/温度/双转速/目标/方案/EC 模式，可一键恢复自动。

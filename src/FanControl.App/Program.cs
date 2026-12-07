@@ -54,6 +54,13 @@ internal static class Program
             return ok ? 0 : 3;
         }
 
+        if (args.Contains("--create-shortcut"))
+        {
+            bool ok = DesktopShortcut.CreateDesktop();
+            Console.WriteLine(ok ? "已在桌面创建快捷方式" : "创建快捷方式失败");
+            return ok ? 0 : 3;
+        }
+
         JsonConfigStore store = new(JsonConfigStore.DefaultPath);
         ConfigLoadResult loaded = store.Load();
 

@@ -28,6 +28,7 @@
 - **状态窗口**：托盘双击打开，每秒刷新状态/温度/双转速/目标/方案/EC 模式，可一键恢复自动。
 - **发布打包**：`build\publish.ps1` 产出单文件 `FanControl.exe`（308 KB）与 `fanctl.exe`（345 KB），`fanctl --version` 显示 `0.1.0+提交哈希`。
 - **PawnIO 自写模块**：`src/PawnIoModules/MechrevoPTLEC.p` 已完成（只放行 0x68/0x6C 两个端口，握手逻辑仍留 C#），编译/签名/接入步骤写在 `docs/PAWNIO-MODULE.md`；**阻塞在上游签名**，期间继续用 inpoutx64。
+- **图标与快捷方式**：`app.ico`（256/128/64/48/32/24/16）已嵌入 exe，托盘复用同一图标；`FanControl.exe --create-shortcut` 或 `tools\create-shortcut.ps1` 在桌面创建 `FanControl.lnk`（已实测创建成功）。
 - 测试 59 PASS / 0 FAIL / 3 SKIP。
 
 ## 下一步（P4 收尾）
