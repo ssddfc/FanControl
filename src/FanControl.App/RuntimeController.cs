@@ -1,6 +1,7 @@
 using FanControl.Abstractions;
 using FanControl.Domain;
 using FanControl.Drivers.Config;
+using FanControl.Drivers.Logging;
 using FanControl.Host;
 
 namespace FanControl.App;
@@ -9,10 +10,11 @@ namespace FanControl.App;
 internal sealed class RuntimeController : IDisposable
 {
     private FanRuntime? _runtime;
+    private readonly JsonConfigStore _store = new(JsonConfigStore.DefaultPath);
 
     public RuntimeController(AppConfig config) => Config = config;
 
-    public AppConfig Config { get; }
+    public AppConfig Config { get; private set; }
 
     public string Status { get; private set; } = "未启动";
 
@@ -48,6 +50,8 @@ internal sealed class RuntimeController : IDisposable
         _runtime = created.Value;
         ActiveProfile = profile.Id;
         Status = $"运行中：{profile.Name}";
+        PersistActive(profile.Id);
+        FileLog.Info("control", "启动方案 " + profile.Id);
         return true;
     }
 
@@ -55,6 +59,39 @@ internal sealed class RuntimeController : IDisposable
     {
         StopEngine();
         Status = "已恢复自动";
+        FileLog.Info("control", "恢复固件自动");
+    }
+
+    /// <summary>系统唤醒后重新握手并重放当前方案。</summary>
+    public void Reapply()
+    {
+        if (ActiveProfile is { } id)
+        {
+            FileLog.Info("power", "唤醒后重放方案 " + id);
+            StartProfile(id);
+        }
+    }
+
+    private void PersistActive(string profileId)
+    {
+        if (Config.ActiveProfile == profileId)
+        {
+            return;
+        }
+
+        try
+        {
+            AppConfig updated = Config with { ActiveProfile = profileId };
+            if (_store.Save(updated).IsOk)
+            {
+                Config = updated;
+                FileLog.Info("config", "记住激活方案 " + profileId);
+            }
+        }
+        catch
+        {
+            // 持久化失败不影响运行
+        }
     }
 
     public void StopEngine()

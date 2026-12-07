@@ -2,9 +2,12 @@ using System.Text;
 using FanControl.Abstractions;
 using FanControl.App;
 using FanControl.Drivers.Config;
+using FanControl.Drivers.Logging;
 
 internal static class Program
 {
+    private static RuntimeController? runtimeHolder;
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -69,9 +72,30 @@ internal static class Program
             return SelfTest(loaded.Config, args);
         }
 
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+        {
+            FileLog.Error("crash", e.Exception.ToString());
+            MessageBox.Show(
+                "FanControl 发生未处理异常，已写入日志：" + Environment.NewLine + e.Exception.Message,
+                "FanControl", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            FileLog.Error("crash", e.ExceptionObject?.ToString() ?? "unknown");
+
         ApplicationConfiguration.Initialize();
 
         RuntimeController runtime = new(loaded.Config);
+        runtimeHolder = runtime;
+
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            {
+                FileLog.Info("power", "系统唤醒");
+                runtimeHolder?.Reapply();
+            }
+        };
         bool started = runtime.StartProfile(loaded.Config.ActiveProfile);
         Log($"引擎启动 {(started ? "OK" : runtime.Status)}");
 
