@@ -13,6 +13,50 @@ public static class ConfigExtensions
             out error);
     }
 
+    /// <summary>
+    /// 按方案类型产出控制目标：curve → FanCurve，fixed → FixedRpmTarget。
+    /// 校验失败时 error 可直接展示给用户。
+    /// </summary>
+    public static bool TryCreateTarget(
+        this FanProfileConfig profile,
+        out ITargetRpmSource? target,
+        out string? error)
+    {
+        target = null;
+        error = null;
+
+        if (!ProfileKinds.IsKnown(profile.Kind))
+        {
+            error = $"未知方案类型：{profile.Kind}";
+            return false;
+        }
+
+        if (profile.Kind == ProfileKinds.Fixed)
+        {
+            if (profile.FixedRpm is not { } rpm)
+            {
+                error = "固定转速方案缺少 fixedRpm";
+                return false;
+            }
+
+            if (!ProfileEditor.TryValidateFixedRpm(rpm, out error))
+            {
+                return false;
+            }
+
+            target = new FixedRpmTarget(rpm);
+            return true;
+        }
+
+        if (!profile.TryCreateCurve(out FanCurve? curve, out error))
+        {
+            return false;
+        }
+
+        target = curve;
+        return true;
+    }
+
     public static ControlTuning ToTuning(this ControlSettingsConfig settings)
     {
         return new ControlTuning(

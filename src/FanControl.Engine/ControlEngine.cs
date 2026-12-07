@@ -5,8 +5,8 @@ namespace FanControl.Engine;
 
 /// <summary>
 /// 监控 + 可选闭环控制引擎。
-/// 只读模式（curve = null）：每秒采样并发布快照。
-/// 控制模式（传入曲线）：温度 → 曲线 → 限幅（峰值上限）→ 限速 → D7/D8 → 读回；
+/// 只读模式（target = null）：每秒采样并发布快照。
+/// 控制模式（传入目标来源，曲线或固定转速）：温度 → 目标 → 限幅（峰值上限）→ 限速 → D7/D8 → 读回；
 /// 写入失败或连续读失败时立即恢复自动并进入 SafeMode。
 /// </summary>
 public sealed class ControlEngine : IControlEngine
@@ -19,7 +19,7 @@ public sealed class ControlEngine : IControlEngine
     private readonly IClock _clock;
     private readonly ILog _log;
     private readonly TimeSpan _interval;
-    private readonly FanCurve? _curve;
+    private readonly ITargetRpmSource? _target;
     private readonly ControlTuning _tuning;
     private readonly FanRampLimiter _ramp0;
     private readonly FanRampLimiter _ramp1;
@@ -44,7 +44,7 @@ public sealed class ControlEngine : IControlEngine
         IClock clock,
         ILog? log = null,
         TimeSpan? interval = null,
-        FanCurve? curve = null,
+        ITargetRpmSource? target = null,
         int maxRampRpmPerSecond = 800,
         ControlTuning? tuning = null)
     {
@@ -53,7 +53,7 @@ public sealed class ControlEngine : IControlEngine
         _clock = clock;
         _log = log ?? NullLog.Instance;
         _interval = interval ?? TimeSpan.FromSeconds(1);
-        _curve = curve;
+        _target = target;
         _tuning = tuning ?? new ControlTuning();
         _ramp0 = new FanRampLimiter(maxRampRpmPerSecond);
         _ramp1 = new FanRampLimiter(maxRampRpmPerSecond);
@@ -159,10 +159,10 @@ public sealed class ControlEngine : IControlEngine
         int? target0 = null;
         int? target1 = null;
 
-        if (_curve is not null && temperature.IsOk && state != EngineState.SafeMode)
+        if (_target is not null && temperature.IsOk && state != EngineState.SafeMode)
         {
             double controlCelsius = _smoothedCelsius ?? temperature.Value.Celsius;
-            double desired = _curve.Evaluate(controlCelsius);
+            double desired = _target.Evaluate(controlCelsius);
             int want0 = ClampTarget(0, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
             int want1 = ClampTarget(1, (int)Math.Round(desired, MidpointRounding.AwayFromZero));
             int next0 = _ramp0.Next(want0, elapsedSeconds);

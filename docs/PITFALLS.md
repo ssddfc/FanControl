@@ -75,3 +75,17 @@
 - **根因**：Windows PowerShell 5.1 的 `Get-Content`/`Set-Content` 默认按 ANSI 处理无 BOM 的 UTF-8，中文被拆成非法字节，引号与花括号随之错位。
 - **做法**：批量改源码一律用 `[IO.File]::ReadAllText(path, UTF8)` + `WriteAllText(path, text, UTF8(no BOM))`，且**改完立刻编译**；损坏时 `git checkout -- src` 回滚重做。
 - **证据**：本次错误码收敛（19 个码、34 处引用）第一遍即触发，回滚后改用 .NET API 一次通过。
+
+## P-11 · S2 · `verify.ps1` 被 PowerShell 执行策略拦住
+
+- **症状**：`.\build\verify.ps1` 报“无法加载文件 … 在此系统上禁止运行脚本”（SecurityError）。
+- **根因**：本机执行策略各 Scope 均为 Undefined（默认 Restricted）。
+- **做法**：在当前进程临时放开，不改机器策略：`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force`，再运行脚本。
+- **证据**：2026-12-08 本轮首次运行 `verify.ps1` 即触发；进程级 Bypass 后正常。
+
+## P-12 · S1 · 临时 `$env:APPDATA` 不能隔离 CLI 的配置路径
+
+- **症状**：为端到端测 `fanctl` 把 `$env:APPDATA` 指向临时目录，`fanctl config path` 仍指向 `C:\Users\<user>\AppData\Roaming\FanControl\config.json`，测试改动写进了真实配置。
+- **根因**：`Environment.GetFolderPath(SpecialFolder.ApplicationData)` 在 Windows 上走已知文件夹 API，不跟随子进程的 `APPDATA` 环境变量。
+- **做法**：测 CLI 前备份真实 `config.json`，跑完还原；或给工具加 `--config <path>`；测试代码一律用 `new JsonConfigStore(临时路径)` 显式指定文件。
+- **证据**：2026-12-08 本轮 `fanctl profile add/delete` 误改真实配置（已删除测试方案、恢复 `activeProfile=balanced`）。

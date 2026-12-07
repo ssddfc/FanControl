@@ -3,11 +3,13 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>FanControl.Tests</RootNamespace>
     <AssemblyName>fancontrol-tests</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\FanControl.Abstractions\FanControl.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\FanControl.Domain\FanControl.Domain.csproj" />
     <ProjectReference Include="..\..\src\FanControl.Drivers\FanControl.Drivers.csproj" />
     <ProjectReference Include="..\..\src\FanControl.Engine\FanControl.Engine.csproj" />
+    <ProjectReference Include="..\..\src\FanControl.App\FanControl.App.csproj" />
   </ItemGroup>
 </Project>

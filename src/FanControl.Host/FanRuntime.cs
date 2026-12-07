@@ -27,7 +27,7 @@ public sealed class FanRuntime : IDisposable
 
     public SystemSnapshot Snapshot => Engine.Snapshot;
 
-    public static Result<FanRuntime> Start(FanCurve curve, ControlSettingsConfig settings, ILog? log = null)
+    public static Result<FanRuntime> Start(ITargetRpmSource target, ControlSettingsConfig settings, ILog? log = null)
     {
         Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
         if (!temperature.IsOk)
@@ -50,7 +50,7 @@ public sealed class FanRuntime : IDisposable
             clock,
             log ?? NullLog.Instance,
             TimeSpan.FromMilliseconds(settings.TickMs),
-            curve,
+            target,
             settings.RampRpmPerSecond,
             settings.ToTuning());
 

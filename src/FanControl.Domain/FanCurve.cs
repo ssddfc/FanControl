@@ -7,7 +7,7 @@ namespace FanControl.Domain;
 /// 只负责“期望转速”，不负责限幅与限速（分别由 FanLimits / FanRampLimiter 做）。
 /// Domain 层不依赖 Abstractions，因此用 TryCreate + 错误文案，而不是 Result。
 /// </summary>
-public sealed class FanCurve
+public sealed class FanCurve : ITargetRpmSource
 {
     public const double MinCelsius = 30.0;
     public const double MaxCelsius = 100.0;

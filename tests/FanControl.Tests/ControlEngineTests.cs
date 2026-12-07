@@ -130,6 +130,39 @@ public static class ControlEngineTests
         Check.Equal(2000, fans.Targets[0].Rpm, "调参下限 2000 生效");
     }
 
+    [Test]
+    public static void Engine_FixedTarget_AppliesConstantRpm()
+    {
+        FakeTemperatureSource temperature = new() { Fallback = new Temperature(45) };
+        FakeFanController fans = new();
+        ControlEngine engine = new(
+            temperature, fans, new FakeClock(), null, null, new FixedRpmTarget(2500), 100_000);
+
+        SystemSnapshot snapshot = engine.Tick();
+
+        Check.Equal(2, fans.Targets.Count, "两路都应写入");
+        Check.Equal(2500, fans.Targets[0].Rpm, "风扇 0 固定 2500");
+        Check.Equal(2500, fans.Targets[1].Rpm, "风扇 1 固定 2500");
+        Check.Equal(2500, snapshot.TargetFan0Rpm ?? -1, "快照记录目标");
+
+        temperature.Fallback = new Temperature(95);
+        engine.Tick();
+        Check.Equal(2, fans.Targets.Count, "温度变化但目标未变，不应重写");
+    }
+
+    [Test]
+    public static void Engine_FixedTarget_ClampsToMinimum()
+    {
+        FakeTemperatureSource temperature = new() { Fallback = new Temperature(50) };
+        FakeFanController fans = new();
+        ControlEngine engine = new(
+            temperature, fans, new FakeClock(), null, null, new FixedRpmTarget(300), 100_000);
+
+        engine.Tick();
+
+        Check.Equal(FanLimits.MinControlRpm, fans.Targets[0].Rpm, "低于控制下限应 clamp 到 1000");
+    }
+
     private static FanCurve Curve(params (double Celsius, int Rpm)[] points)
     {
         bool ok = FanCurve.TryCreate(

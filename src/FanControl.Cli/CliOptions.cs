@@ -29,6 +29,9 @@ internal sealed record CliOptions
 
     public string ProfileName { get; init; } = string.Empty;
 
+    /// <summary>方案类型：curve（默认）或 fixed。</summary>
+    public string Kind { get; init; } = "curve";
+
     public string Points { get; init; } = "40:1500,55:3000,70:5500,85:7000,100:7163";
 
     public double Pl1 { get; init; } = 30;
@@ -77,6 +80,7 @@ internal sealed record CliOptions
         string csvPath = string.Empty;
         string profile = string.Empty;
         string profileName = string.Empty;
+        string kind = "curve";
         string points = "40:1500,55:3000,70:5500,85:7000,100:7163";
         double pl1 = 30;
         double pl2 = 38;
@@ -123,6 +127,11 @@ internal sealed record CliOptions
             if (args[i] == "--name")
             {
                 profileName = args[i + 1];
+            }
+
+            if (args[i] == "--kind")
+            {
+                kind = args[i + 1];
             }
 
             if (args[i] == "--points")
@@ -195,6 +204,7 @@ internal sealed record CliOptions
             CsvPath = csvPath,
             Profile = profile,
             ProfileName = profileName,
+            Kind = kind,
             Points = points,
             Pl1 = pl1,
             Pl2 = pl2,

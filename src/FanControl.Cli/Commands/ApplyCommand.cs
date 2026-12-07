@@ -29,11 +29,11 @@ internal static class ApplyCommand
             return 3;
         }
 
-        bool ok = profile.TryCreateCurve(out FanCurve? curve, out string? curveError);
+        bool ok = profile.TryCreateTarget(out ITargetRpmSource? target, out string? targetError);
 
-        if (!ok || curve is null)
+        if (!ok || target is null)
         {
-            output.Write($"方案 {profileId} 的曲线无效：{curveError}");
+            output.Write($"方案 {profileId} 的控制目标无效：{targetError}");
             return 3;
         }
 
@@ -44,7 +44,10 @@ internal static class ApplyCommand
             config.Control.DeadbandRpm);
 
         int duration = Math.Max(1, options.Duration);
-        output.Write($"方案 {profile.Name}（{profile.Id}）  曲线 {profile.Curve.Count} 点  时长 {duration}s");
+        string targetText = profile.Kind == ProfileKinds.Fixed
+            ? $"固定 {profile.FixedRpm} RPM"
+            : $"曲线 {profile.Curve.Count} 点";
+        output.Write($"方案 {profile.Name}（{profile.Id}）  {targetText}  时长 {duration}s");
         output.Write($"控制  下限 {tuning.MinRpm} RPM  上限 {tuning.MaxFan0Rpm}/{tuning.MaxFan1Rpm}  限速 {config.Control.RampRpmPerSecond} RPM/s  死区 {tuning.DeadbandRpm}");
 
         if (!options.Confirmed)
@@ -53,7 +56,7 @@ internal static class ApplyCommand
             return 0;
         }
 
-        Result<FanRuntime> created = FanRuntime.Start(curve, config.Control);
+        Result<FanRuntime> created = FanRuntime.Start(target, config.Control);
         if (!created.IsOk)
         {
             output.Write($"启动失败：{created.Error}");

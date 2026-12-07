@@ -104,6 +104,12 @@ internal static class Program
         bool started = runtime.StartProfile(loaded.Config.ActiveProfile);
         Log($"引擎启动 {(started ? "OK" : runtime.Status)}");
 
+        if (loaded.Config.PowerLimit.Locked)
+        {
+            Result<Unit> locked = runtime.EnablePowerLimitLock(loaded.Config.PowerLimit.ToPowerLimit());
+            Log("PL 锁定：" + (locked.IsOk ? "已启用" : locked.Error!.ToString()));
+        }
+
         try
         {
             using TrayApp tray = new(runtime, loaded, started, args.Contains("--show-ui"));

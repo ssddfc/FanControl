@@ -34,6 +34,7 @@ int exitCode = command switch
     "apply" => ApplyCommand.Run(options, output),
     "pl" => PlCommand.Run(args, options, output),
     "curve" => CurveCommand.Run(args, options, output),
+    "profile" => ProfileCommand.Run(args, options, output),
     "stall" => AcousticTests.Stall(output.Write, options.MicDevice, options.StallFrom, options.StallTo, options.StallStep, options.StallHold, options.Confirmed),
     "pulse" => AcousticTests.Pulse(output.Write, options.Duration, options.BurstSeconds, options.IntervalSeconds, options.MicDevice, options.Confirmed),
     "loadtest" => LoadTestCommand.LoadTest(options.Duration, options.CsvPath, options.Confirmed, output),
@@ -70,6 +71,10 @@ int Usage()
     Console.WriteLine("  fanctl config show|path|reset [--yes]   查看/定位/重置配置");
     Console.WriteLine("  fanctl apply [--profile id] [--duration N] [--yes]   按配置方案跑闭环控制");
     Console.WriteLine("  fanctl pl show | pl set --pl1 30 --pl2 38 --pl-seconds 8 [--yes]   PL 功耗墙");
+    Console.WriteLine("  fanctl pl lock --pl1 30 --pl2 38 --pl-seconds 8 [--yes]   写入并锁定（漂移看门狗）");
+    Console.WriteLine("  fanctl pl unlock [--yes]   解除 PL 锁定");
     Console.WriteLine("  fanctl curve show | curve set --profile id --points \"40:1500,60:3000\" [--yes]   自定义曲线");
+    Console.WriteLine("  fanctl profile list | add --name 名称 [--kind curve|fixed] [--rpm 2500] |");
+    Console.WriteLine("          rename --profile id --name 名称 | delete --profile id | default --profile id   [--yes]");
     return 64;
 }

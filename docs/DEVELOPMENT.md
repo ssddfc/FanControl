@@ -20,6 +20,9 @@ tools\install-pawnio.cmd        # 安装 PawnIO（UAC）
 tools\run-probe.cmd             # 硬件自检（自动提权）
 ```
 
+> 若报“禁止运行脚本”，先 `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force`（P-11）。
+> 端到端测 `fanctl` 前备份真实 `%APPDATA%\FanControl\config.json`；临时改 `$env:APPDATA` 不生效（P-12）。
+
 ## 3. 目录约定
 
 ```

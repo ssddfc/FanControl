@@ -3,9 +3,13 @@ namespace FanControl.Abstractions;
 /// <summary>错误码唯一来源；新增码必须同步 docs/OBSERVABILITY.md。</summary>
 public static class ErrorCodes
 {
+    public const string Fc1001 = "FC-1001";
     public const string Fc1002 = "FC-1002";
     public const string Fc1003 = "FC-1003";
     public const string Fc1004 = "FC-1004";
+    public const string Fc1005 = "FC-1005";
+    public const string Fc1006 = "FC-1006";
+    public const string Fc1007 = "FC-1007";
     public const string Fc2001 = "FC-2001";
     public const string Fc2002 = "FC-2002";
     public const string Fc2003 = "FC-2003";

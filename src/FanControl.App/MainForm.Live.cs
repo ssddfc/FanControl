@@ -1,0 +1,64 @@
+using FanControl.Abstractions;
+using FanControl.Engine;
+
+namespace FanControl.App;
+
+internal sealed partial class MainForm
+{
+    private void RefreshLive()
+    {
+        SystemSnapshot snapshot = _runtime.Snapshot;
+        string state = snapshot.State.ToString();
+        string profile = _runtime.ActiveProfile is { } activeId
+            ? _config.Profiles.FirstOrDefault(p => p.Id == activeId)?.Name ?? activeId
+            : "未控制";
+
+        _statusText.Text =
+            $"状态：{state}\n" +
+            $"方案：{profile}\n" +
+            $"CPU：{(snapshot.CpuCelsius is { } c ? $"{c:0.0} °C" : "-")}\n" +
+            $"风扇：{(snapshot.Fan0Rpm?.ToString() ?? "-")} / {(snapshot.Fan1Rpm?.ToString() ?? "-")} RPM\n" +
+            $"目标：{(snapshot.TargetFan0Rpm?.ToString() ?? "-")} / {(snapshot.TargetFan1Rpm?.ToString() ?? "-")} RPM\n" +
+            $"EC 模式：{(snapshot.EcMode is { } m ? $"0x{m:X2}" : "-")}";
+
+        if (snapshot.CpuCelsius is { } celsius)
+        {
+            _editor.SetLive(celsius, snapshot.TargetFan0Rpm);
+        }
+
+        _syncing = true;
+        _enableCheck.Checked = _runtime.ActiveProfile is not null;
+        _syncing = false;
+
+        if (state != _lastLoggedState && _lastLoggedState.Length > 0)
+        {
+            AddLog($"状态变为 {state}：{snapshot.Message ?? "无消息"}");
+        }
+
+        _lastLoggedState = state;
+
+        if (snapshot.Message is not null && state is "Degraded" or "SafeMode")
+        {
+            AddLog(snapshot.Message);
+        }
+
+        RefreshPowerLabels();
+    }
+
+    private void RefreshPowerLabels()
+    {
+        PowerLimitWatchdogStatus pl = _runtime.PowerLimitStatus;
+        string when = pl.CheckedAt is { } at ? at.ToString("HH:mm:ss") : "-";
+
+        _plWatchdog.Text = pl.Enabled
+            ? $"看门狗：每 10 s 检查 · 重写 {pl.RewriteCount} 次 · 漂移 {pl.DriftCount} 次 · " +
+              $"最近 {when} · {pl.Message ?? "等待首次检查"}"
+            : $"看门狗：{pl.Message ?? "未锁定"}";
+
+        if (pl.Pl1Watts is { } pl1 && pl.Pl2Watts is { } pl2)
+        {
+            string duration = pl.DurationSeconds is { } seconds ? $"{seconds:0.#} s" : "-";
+            _plCurrent.Text = $"当前：PL1 {pl1:0.#} W / PL2 {pl2:0.#} W / {duration}（{when} 检查）";
+        }
+    }
+}

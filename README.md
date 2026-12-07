@@ -34,13 +34,34 @@ FanControl.exe --create-shortcut      # 在桌面创建带图标的快捷方式
 fanctl --version    # 显示版本 + 提交哈希
 ```
 
-## 自定义曲线
+## 自定义曲线与固定转速
 
 ```powershell
 fanctl curve show                                   # 列出方案与曲线点
 fanctl curve set --profile my --name 我的曲线 `
     --points "45:1200,60:2200,75:4200,90:6500,100:7163" --yes
 fanctl apply --profile my --duration 60 --yes       # 按该方案跑闭环
+
+fanctl profile list                                 # 列出所有方案（含类型与默认标记）
+fanctl profile add --name 游戏 --kind fixed --rpm 3000 --yes   # 固定转速方案
+fanctl profile add --name 夜间 --kind curve --yes   # 复制默认曲线
+fanctl profile rename --profile custom-1 --name 夜间静音 --yes
+fanctl profile default --profile fixed-1 --yes      # 下次启动使用
+fanctl profile delete --profile custom-1 --yes      # 最后一个方案不可删
 ```
 
 曲线约束：至少 2 点、温度 30–100 °C 且严格递增、转速自动限幅到 1000–7163/6933 RPM。
+固定转速约束：1000–7163 RPM，忽略温度，但仍受限幅、800 RPM/s 限速与安全模式保护。
+
+主窗口右上角「管理…」提供同样的方案新建/重命名/删除/设默认；编辑曲线或固定转速后点「应用」才写配置并热更新。
+
+## PL 功耗墙与漂移锁定
+
+```powershell
+fanctl pl show                                          # 当前 PL + 是否锁定
+fanctl pl set --pl1 30 --pl2 38 --pl-seconds 8 --yes     # 只写一次
+fanctl pl lock --pl1 30 --pl2 38 --pl-seconds 8 --yes    # 写入 + 落盘锁定
+fanctl pl unlock --yes                                  # 解除锁定（PL 当前值不变）
+```
+
+锁定后托盘程序每 10 s 检查 MSR 0x610，漂移超过 0.5 W 自动重写；连续 3 次读写失败或连续 5 次被固件改回会停止并写 S1 日志（见 `docs/SAFETY.md §5`）。CLI 本身不常驻，看门狗只在托盘程序中运行。

@@ -1,41 +1,43 @@
 # STATUS
 
-更新时间：2026-12-08 07:00
-阶段：**v0.1.0 已发布；UI 与 P0 稳定性收尾中**
+更新时间：2026-12-08 07:25
+阶段：**P1 功能完成（方案管理 / 固定转速 / PL 看门狗 / UI 排版），待真机验收**
 
 ## 已完成
 
 - **核心功能**：监控（温度/双转速/模式）、曲线闭环（EMA 0.2、限幅 1000–7163/6933、限速 800 RPM/s、死区 150）、PL 读写与校验、JSON 配置（损坏回退）、自定义曲线、托盘常驻、状态/PL/日志卡片、开机自启任务（待真机重启验证）。
-- **P0 稳定性（本轮）**：
-  - 激活方案写回 `config.json`，重启保持上次选择；
-  - 休眠唤醒 `PowerModeChanged.Resume` → 重新握手并重放方案；
-  - `Application.ThreadException` + `AppDomain.UnhandledException` 全局兜底，写日志并弹窗；
-  - 文件日志 `%LOCALAPPDATA%\FanControl\logs\fancontrol-YYYYMMDD.log`（14 天清理，不会抛异常）。
+- **P1（本轮）**：
+  - **方案管理**：`ProfileEditor` 纯函数（新建/重命名/删除/设默认，名称去重、最后一条不可删、删默认自动改选）＋主窗口「管理…」对话框＋`fanctl profile list|add|rename|delete|default`。
+  - **固定转速方案** `kind: fixed`：配置 `kind`/`fixedRpm`；`ITargetRpmSource`/`FixedRpmTarget`；Engine 复用限幅/限速/安全模式；UI 固定转速输入；CLI 新建与 apply 支持；旧配置无 `kind` 按曲线兼容。
+  - **PL 漂移看门狗**：`PowerLimitWatchdog`（10 s、容差 0.5 W、连续 3 次失败或连续 5 次被改回停止）；锁定设置落盘并在托盘启动时恢复；PL 卡「锁定并监视漂移」+ 状态行；`fanctl pl lock|unlock`。
+  - **UI 排版**：PL 字段改为标签在上 / 输入框在下；曲线卡提示独立成行 + 省略号，窄宽不裁字；PL 读写移出 UI 线程。
+- **P0 稳定性（上一轮）**：激活方案写回 `config.json`、休眠唤醒重放、全局异常兜底、按天文件日志（14 天清理）。
 - **单实例**：重复启动通过 `Local\FanControl.Show` 命名事件唤起已运行主窗口并退出。
-- **UI 现状**：卡片化主窗口（状态/曲线/PL/日志）、可交互曲线（加点/拖动/右键删点/悬停坐标/90°C 温度墙/实时工作点动画）、启用风扇控制开关、PL 读取与应用、运行日志卡片。
-- **布局**：窄屏 = 单列 + 自动高度 + 滚动（本机实测通过）；宽屏 = 左 36% / 右 64% 两栏（逻辑宽 ≥720 触发，本机 1024×768@150% 无法验证）。
-- **质量**：构建 0 警告 0 错误；59 PASS / 0 FAIL / 3 SKIP；架构测试守住分层与错误码。
+- **质量**：构建 0 警告 0 错误；**89 PASS / 0 FAIL / 3 SKIP**；架构测试守住分层与错误码；新增无硬件 UI 冒烟（两种断点构造主窗口与方案管理框）；全仓库单文件 ≤300 行。
 
 ## 已知问题
 
-1. **宽屏两栏未在真机验收**（本机 150% 缩放，逻辑宽仅约 671）。
-2. **PL 卡字段排版**：标签与输入框上下顺序需微调；曲线卡提示文字在窄宽下被裁。
+1. **PL 看门狗未真机验收**：本机 PawnIO 未安装且测试不提权，只验证了软件状态机（读/写失败、漂移重写、连续改回停止）。需管理员真机跑 `fanctl pl lock --pl1 30 --pl2 38 --pl-seconds 8 --yes` 并观察 10 分钟。
+2. **宽屏两栏未在真机验收**（本机 150% 缩放，逻辑宽仅约 671）；窄屏与两种断点仅通过无硬件冒烟（构造 + 布局，无人工目测）。
 3. **声学不可用**（P-09），停转/脉冲判定以 EC 转速为准。
 4. **inpoutx64 仍是 EC 后端**；自写 PawnIO 模块源码就绪（`src/PawnIoModules/MechrevoPTLEC.p`），待上游签名。
 5. **开机自启未真机验证**（计划任务在此环境无法启动进程）。
 
-## 下一步（P1）
+## 下一步
 
-1. 模式管理：新建/重命名/删除/设默认（含 UI）。
-2. 手动固定转速方案类型（`kind: fixed`）。
-3. PL 漂移看门狗：锁定后定期检查并重写。
-4. 补 UI 排版细节（PL 字段、窄宽提示）。
-5. 记录：`CHANGELOG.md` 已补 Unreleased，发版时定版号。
+1. 真机验收：PL 锁定看门狗（10 分钟无异常、连续失败会停）、宽屏两栏、开机自启。
+2. 自写 PawnIO EC 模块签名后替换 inpoutx64（ADR-006 长期项）。
+3. 发版 v0.2.0：`CHANGELOG` 定版、版本号与发布包，真机跑一轮硬件验收清单（`docs/TESTING.md §4`）。
+4. 需要声学判定时改用 WASAPI raw 模式（P-09）。
 
 ## 校验命令
 
 ```powershell
-.\build\verify.ps1          # 构建 + 59 个测试
+.\build\verify.ps1          # 构建 + 89 个测试
 .\build\publish.ps1         # 单文件发布
 FanControl.exe --show-ui    # 直接打开主窗口（管理员）
+fanctl profile list         # 方案列表（新）
+fanctl pl show              # PL 当前值 + 锁定状态（新）
 ```
+
+> 若 PowerShell 报“禁止运行脚本”，先执行 `Set-ExecutionPolicy -Scope Process Bypass -Force`（P-11）。

@@ -31,18 +31,9 @@ internal sealed class TrayApp : IDisposable
         _menu.Items.Add(new ToolStripSeparator());
 
         _profilesItem = new ToolStripMenuItem("方案");
-        foreach (FanProfileConfig profile in runtime.Config.Profiles)
-        {
-            ToolStripMenuItem item = new(profile.Name) { Tag = profile.Id };
-            item.Click += (_, _) =>
-            {
-                runtime.StartProfile(profile.Id);
-                Refresh();
-            };
-            _profilesItem.DropDownItems.Add(item);
-        }
-
         _menu.Items.Add(_profilesItem);
+        _runtime.ConfigChanged += RebuildProfileMenu;
+        RebuildProfileMenu();
 
         _autoItem = new ToolStripMenuItem("恢复自动");
         _autoItem.Click += (_, _) =>
@@ -114,12 +105,39 @@ internal sealed class TrayApp : IDisposable
 
     public void Dispose()
     {
+        _runtime.ConfigChanged -= RebuildProfileMenu;
         _timer.Stop();
         _timer.Dispose();
         _mainForm?.Dispose();
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
+    }
+
+    /// <summary>方案列表变化后重建子菜单；旧项显式释放。</summary>
+    private void RebuildProfileMenu()
+    {
+        while (_profilesItem.DropDownItems.Count > 0)
+        {
+            ToolStripItem old = _profilesItem.DropDownItems[0];
+            _profilesItem.DropDownItems.RemoveAt(0);
+            old.Dispose();
+        }
+
+        foreach (FanProfileConfig profile in _runtime.Config.Profiles)
+        {
+            string text = profile.Kind == ProfileKinds.Fixed
+                ? $"{profile.Name}（固定 {profile.FixedRpm} RPM）"
+                : profile.Name;
+            string id = profile.Id;
+            ToolStripMenuItem item = new(text) { Tag = id };
+            item.Click += (_, _) =>
+            {
+                _runtime.StartProfile(id);
+                Refresh();
+            };
+            _profilesItem.DropDownItems.Add(item);
+        }
     }
 
     private static Icon LoadAppIcon()

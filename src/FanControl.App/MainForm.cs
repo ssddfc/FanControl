@@ -10,7 +10,7 @@ internal sealed partial class MainForm : Form
     private readonly JsonConfigStore _store;
     private AppConfig _config;
     private string _editingProfile;
-    private readonly System.Windows.Forms.Timer _liveTimer;
+    private readonly System.Windows.Forms.Timer _liveTimer = new();
     private bool _syncing;
     private string _lastLoggedState = string.Empty;
 
@@ -45,12 +45,17 @@ internal sealed partial class MainForm : Form
         BuildLogCard();
         BuildLayout();
 
-        _liveTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+        _liveTimer.Interval = 1000;
         _liveTimer.Tick += (_, _) => RefreshLive();
         _liveTimer.Start();
 
         LoadProfileIntoEditor(_editingProfile);
         AddLog("界面已加载");
+        if (loaded.Warning is not null)
+        {
+            AddLog("配置警告：" + loaded.Warning.Message);
+        }
+
         RefreshLive();
     }
 
@@ -83,9 +88,18 @@ internal sealed partial class MainForm : Form
             return;
         }
 
-        _liveTimer.Stop();
-        _liveTimer.Dispose();
         base.OnFormClosing(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _liveTimer.Stop();
+            _liveTimer.Dispose();
+        }
+
+        base.Dispose(disposing);
     }
 
     private void BuildLayout()
@@ -97,25 +111,6 @@ internal sealed partial class MainForm : Form
         _root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _root.Padding = Padding.Empty;
-
-        _header.Dock = DockStyle.Fill;
-        _header.AutoSize = true;
-        _header.ColumnCount = 4;
-        _header.RowCount = 1;
-        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        _header.Margin = new Padding(LogicalToDeviceUnits(16), LogicalToDeviceUnits(12), LogicalToDeviceUnits(16), LogicalToDeviceUnits(4));
-
-        _title.Margin = new Padding(0, 0, LogicalToDeviceUnits(18), 0);
-        _enableCheck.Anchor = AnchorStyles.Left;
-        _profiles.Anchor = AnchorStyles.Right;
-
-        _header.Controls.Add(_title, 0, 0);
-        _header.Controls.Add(_enableCheck, 1, 0);
-        _header.Controls.Add(new Panel { Dock = DockStyle.Fill }, 2, 0);
-        _header.Controls.Add(_profiles, 3, 0);
 
         foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _logCard })
         {
@@ -135,8 +130,8 @@ internal sealed partial class MainForm : Form
         _leftStack.RowCount = 3;
         _leftStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 36));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 32));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
 
         _narrowBody.Dock = DockStyle.Fill;
         _narrowBody.ColumnCount = 1;
@@ -219,70 +214,13 @@ internal sealed partial class MainForm : Form
             _content.Dock = DockStyle.Top;
             _content.AutoSize = true;
             _content.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            _statusCard.MinimumSize = new Size(0, LogicalToDeviceUnits(170));
+            _statusCard.MinimumSize = new Size(0, LogicalToDeviceUnits(180));
             _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(300));
-            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(210));
+            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(250));
             _logCard.MinimumSize = new Size(0, LogicalToDeviceUnits(150));
         }
 
         ResumeLayout(true);
         PerformLayout();
-    }
-
-    private void RefreshLive()
-    {
-        SystemSnapshot snapshot = _runtime.Snapshot;
-        string state = snapshot.State.ToString();
-        string profile = _runtime.ActiveProfile ?? "未控制";
-
-        _statusText.Text =
-            $"状态：{state}\n" +
-            $"方案：{profile}\n" +
-            $"CPU：{(snapshot.CpuCelsius is { } c ? $"{c:0.0} °C" : "-")}\n" +
-            $"风扇：{(snapshot.Fan0Rpm?.ToString() ?? "-")} / {(snapshot.Fan1Rpm?.ToString() ?? "-")} RPM\n" +
-            $"目标：{(snapshot.TargetFan0Rpm?.ToString() ?? "-")} / {(snapshot.TargetFan1Rpm?.ToString() ?? "-")} RPM\n" +
-            $"EC 模式：{(snapshot.EcMode is { } m ? $"0x{m:X2}" : "-")}";
-
-        if (snapshot.CpuCelsius is { } celsius)
-        {
-            _editor.SetLive(celsius, snapshot.TargetFan0Rpm);
-        }
-
-        _syncing = true;
-        _enableCheck.Checked = _runtime.ActiveProfile is not null;
-        _syncing = false;
-
-        if (state != _lastLoggedState && _lastLoggedState.Length > 0)
-        {
-            AddLog($"状态变为 {state}：{snapshot.Message ?? "无消息"}");
-        }
-
-        _lastLoggedState = state;
-
-        if (snapshot.Message is not null && state is "Degraded" or "SafeMode")
-        {
-            AddLog(snapshot.Message);
-        }
-    }
-
-    private void ToggleEnableView(bool enabled)
-    {
-        if (_syncing)
-        {
-            return;
-        }
-
-        if (enabled)
-        {
-            bool started = _runtime.StartProfile(_editingProfile);
-            AddLog(started ? $"已启用风扇控制：{_editingProfile}" : "启用失败：" + _runtime.Status);
-        }
-        else
-        {
-            _runtime.RestoreAuto();
-            AddLog("已停用风扇控制，恢复固件自动");
-        }
-
-        RefreshLive();
     }
 }

@@ -4,14 +4,27 @@
 
 ### Added
 
+- **方案管理**：`ProfileEditor` 纯函数（新建/重命名/删除/设默认；名称去重、最后一条不可删、删默认自动改选）＋主窗口「管理…」对话框＋`fanctl profile list|add|rename|delete|default`。配置新增 `kind`/`fixedRpm`，没有该字段的旧配置按曲线方案兼容。
+- **固定转速方案**（`kind: fixed`）：`ITargetRpmSource` / `FixedRpmTarget`；Engine 对曲线与固定转速共用限幅、800 RPM/s 限速与安全模式；UI 提供固定转速输入；`fanctl profile add --kind fixed --rpm 2500`；`fanctl apply` 支持固定方案。
+- **PL 漂移看门狗**：`PowerLimitWatchdog` 每 10 s 读 MSR 0x610，漂移 >0.5 W 重写；连续 3 次读/写失败或连续 5 次被固件改回即停止并记 S1；锁定设置写入配置 `powerLimit`，托盘启动时自动恢复锁定；PL 卡新增「锁定并监视漂移」与看门狗状态；新增 `fanctl pl lock|unlock`。
+- 错误码 FC-1005（方案不存在）、FC-1006（名称重复）、FC-1007（不能删除最后一个方案）。
+- 测试 59 → 89：`ProfileEditorTests`（11）、`PowerLimitWatchdogTests`（11）、固定转速引擎用例（2）、配置往返/回退用例（4）、无硬件 UI 冒烟（2）。
 - 卡片化主窗口：状态、可交互风扇曲线（加点/拖动/右键删点/悬停坐标/90°C 温度墙/实时工作点动画）、PL 读取与应用、运行日志卡片。
 - 「启用风扇控制」开关与方案下拉；编辑曲线先放内存，点「应用」才写配置并热更新。
 - 单实例唤起：重复启动通过命名事件弹出已运行主窗口。
 - P0 稳定性：激活方案落盘、休眠唤醒重放、全局异常兜底、按天文件日志（14 天清理）。
 
+### Changed
+
+- 主窗口按职责拆成 `MainForm` 八个 partial（生命周期/断点、控件、Header、Cards、CurveCard、PowerCard、PowerTasks、ProfileManager、Live），单文件全部回到 300 行内；方案管理对话框独立为 `Ui/ProfileManagerForm`。
+- PL 卡排版：字段改为「标签在上 + 输入框在下」的两行 TableLayoutPanel；曲线卡提示独立成行并加省略号，窄宽不再被硬裁；PL 读写移到后台线程，完成后回 UI 更新。
+- 托盘「方案」菜单随配置变化重建；配置内存副本统一由 `RuntimeController.SetConfig` 同步，避免 UI 与运行时各持一份导致保存覆盖。
+- `FanRuntime.Start` 参数由 `FanCurve` 改为 `ITargetRpmSource`；删除 `MainForm.Ui.cs`。
+
 ### Fixed
 
 - 窄屏改为自适应高度 + 滚动，卡片设最小高度，曲线卡不再被压扁。
+- `ErrorCodes` 补上文档已列但代码缺失的 FC-1001。
 
 ## [0.1.0] - 2026-12-08
 

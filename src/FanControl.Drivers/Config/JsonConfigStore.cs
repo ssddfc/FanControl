@@ -126,6 +126,26 @@ public sealed class JsonConfigStore
                 return "存在空 id 的配置";
             }
 
+            if (!ProfileKinds.IsKnown(profile.Kind))
+            {
+                return $"{profile.Id}: 未知方案类型 {profile.Kind}";
+            }
+
+            if (profile.Kind == ProfileKinds.Fixed)
+            {
+                if (profile.FixedRpm is not { } rpm)
+                {
+                    return $"{profile.Id}: 固定转速方案缺少 fixedRpm";
+                }
+
+                if (!ProfileEditor.TryValidateFixedRpm(rpm, out string? rpmError))
+                {
+                    return $"{profile.Id}: {rpmError}";
+                }
+
+                continue;
+            }
+
             bool ok = FanCurve.TryCreate(
                 profile.Curve.Select(p => new FanCurvePoint(p.Celsius, p.Rpm)),
                 out _,
@@ -137,8 +157,22 @@ public sealed class JsonConfigStore
             }
         }
 
-        return config.Profiles.Any(p => p.Id == config.ActiveProfile)
-            ? null
-            : $"activeProfile 不存在：{config.ActiveProfile}";
+        if (config.Profiles.All(p => p.Id != config.ActiveProfile))
+        {
+            return $"activeProfile 不存在：{config.ActiveProfile}";
+        }
+
+        PowerLimitSettingsConfig power = config.PowerLimit;
+        if (power is null)
+        {
+            return "powerLimit 不能为 null";
+        }
+
+        if (power.Locked && !PowerLimitRules.TryValidate(power.ToPowerLimit(), out string? powerError))
+        {
+            return "powerLimit: " + powerError;
+        }
+
+        return null;
     }
 }
