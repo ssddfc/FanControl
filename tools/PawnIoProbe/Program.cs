@@ -3,6 +3,7 @@ using System.Security.Principal;
 using System.Text;
 using FanControl.Abstractions;
 using FanControl.Drivers;
+using FanControl.Drivers.Ec;
 using FanControl.Drivers.PawnIo;
 
 string? outPath = null;
@@ -108,8 +109,7 @@ int Run()
         }
         else
         {
-            Write($"[失败] {(status.IsOk ? data.Error : status.Error)}");
-            failures++;
+            Write($"[已知限制] PawnIO 无法访问 0x68/0x6C：{(status.IsOk ? data.Error : status.Error)}（EC 走 inpoutx64）");
         }
     }
 
@@ -144,6 +144,33 @@ int Run()
         Result<byte> data = client.ReadByte(0x68);
         Write($"    0x6C => {(status.IsOk ? status.Value.ToString("X2") : status.Error!.ToString())}");
         Write($"    0x68 => {(data.IsOk ? data.Value.ToString("X2") : data.Error!.ToString())}");
+    }
+
+    Write(string.Empty);
+    Write("  [EC 只读]");
+
+    Result<InpOutClient> ecPort = InpOutClient.Open();
+    if (!ecPort.IsOk)
+    {
+        Write($"    打不开：{ecPort.Error}");
+    }
+    else
+    {
+        using InpOutClient client = ecPort.Value;
+        EcController ec = new(new InpOutPortIo(client), new SystemClock());
+        Result<Unit> init = ec.Initialize();
+        Write($"    init          {(init.IsOk ? "OK" : init.Error!.ToString())}");
+
+        if (init.IsOk)
+        {
+            Result<byte> mode = ec.ReadMode();
+            Write($"    E7/11 模式    {(mode.IsOk ? $"0x{mode.Value:X2}" : mode.Error!.ToString())}");
+
+            Result<int> rpm0 = ec.ReadRpm(0);
+            Result<int> rpm1 = ec.ReadRpm(1);
+            Write($"    风扇0 RPM     {(rpm0.IsOk ? rpm0.Value.ToString() : rpm0.Error!.ToString())}");
+            Write($"    风扇1 RPM     {(rpm1.IsOk ? rpm1.Value.ToString() : rpm1.Error!.ToString())}");
+        }
     }
 
     Write(string.Empty);

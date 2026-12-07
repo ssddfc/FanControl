@@ -23,3 +23,11 @@
 ### Added
 
 - `InpOutClient`（inpoutx64 后端）与共用 `NativeIo` P/Invoke。
+- `IPortIo` / `IClock` 抽象；`EcController`：初始化（含残留 OBF 清理）、`E7/11` 读模式、`D5/16–19` 读双风扇转速（高低高一致性读）、`D6` 直接 PWM、`D5/10` 恢复自动。
+- 假端口 `FakePortIo` + 假时钟，9 个 EC 协议单测（超时、坏字节、转速不一致、越界等边界）。
+- 硬件只读用例 `Ec_RealReadOnly_ReturnsPlausibleValues`（`--hardware` + 管理员）。
+
+### Verified
+
+- 本机实机（BIOS 1.00）：EC 初始化成功，模式 `0x03`，风扇 0 **615 RPM**、风扇 1 **654 RPM**。
+- 探针退出码 0（PawnIO 的 EC 端口限制标为“已知限制”，不再计为失败）。

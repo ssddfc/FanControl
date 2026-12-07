@@ -22,8 +22,9 @@
 - [x] 自定义测试运行器（带日志）
 - [x] 第一个测试：`tools/PawnIoProbe`
 - [x] 文档：AGENTS / STATUS / HARDWARE / SAFETY / PITFALLS / OBSERVABILITY / ARCHITECTURE / DECISIONS / TESTING / DEVELOPMENT
-- [ ] 装 PawnIO 并完成硬件实测
-- [ ] 确定 EC 端口访问方案（ADR-006）
+- [x] 装 PawnIO 并完成硬件实测
+- [x] 确定 EC 端口访问方案（ADR-006：混合后端）
+- [x] EC 协议层 `EcController` + 假端口测试 + 实机只读验证
 
 ## P1 验收
 
