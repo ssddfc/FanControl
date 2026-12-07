@@ -27,6 +27,10 @@ internal sealed record CliOptions
 
     public string Profile { get; init; } = string.Empty;
 
+    public string ProfileName { get; init; } = string.Empty;
+
+    public string Points { get; init; } = "40:1500,55:3000,70:5500,85:7000,100:7163";
+
     public double Pl1 { get; init; } = 30;
 
     public double Pl2 { get; init; } = 38;
@@ -72,6 +76,8 @@ internal sealed record CliOptions
         bool listDevices = args.Contains("--list");
         string csvPath = string.Empty;
         string profile = string.Empty;
+        string profileName = string.Empty;
+        string points = "40:1500,55:3000,70:5500,85:7000,100:7163";
         double pl1 = 30;
         double pl2 = 38;
         int plSeconds = 8;
@@ -112,6 +118,16 @@ internal sealed record CliOptions
             if (args[i] == "--profile")
             {
                 profile = args[i + 1];
+            }
+
+            if (args[i] == "--name")
+            {
+                profileName = args[i + 1];
+            }
+
+            if (args[i] == "--points")
+            {
+                points = args[i + 1];
             }
 
             if (args[i] == "--pl1" && double.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedPl1))
@@ -178,6 +194,8 @@ internal sealed record CliOptions
             ListDevices = listDevices,
             CsvPath = csvPath,
             Profile = profile,
+            ProfileName = profileName,
+            Points = points,
             Pl1 = pl1,
             Pl2 = pl2,
             PlSeconds = plSeconds,

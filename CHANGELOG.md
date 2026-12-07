@@ -9,6 +9,7 @@
 
 ### Added
 
+- `fanctl curve show|set`：自定义温度→转速曲线（校验后写入配置，`apply --profile` 生效）。
 - PL 功耗墙：`PowerLimitRules`（校验/量化）、`PowerLimitMsr`（MSR 0x610 编解码）、`MsrPowerLimit`、`fanctl pl show|set`；实机读出 38/45/8 并回读一致。
 - `fanctl apply`：按配置方案跑闭环控制（`--profile`/`--duration`/`--yes`），`ControlTuning` 承载下限/上限/限速/死区。
 - 配置持久化：`AppConfig`（schemaVersion/方案/控制参数）、`JsonConfigStore`（原子写、损坏备份回退）、`fanctl config show|path|reset`；4 个配置测试。
