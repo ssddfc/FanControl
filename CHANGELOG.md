@@ -4,6 +4,8 @@
 
 ### Added
 
+- 音频采集（winmm，16-bit PCM）与 `fanctl mic`（设备列表/电平 dBFS）。
+- `fanctl stall`：逐档降速找最低不停转速；`fanctl pulse`：瞬时负载下检测转速脉冲。
 - **闭环控制**：`ControlEngine` 支持曲线模式（温度 EMA 0.3 → 曲线 → 峰值限幅 → 800 RPM/s 限速 → `D7/D8`），写入失败立即 `D5/10` + SafeMode；`fanctl control` 实机验证。
 - `FanLimits`（7163/6933 RPM 硬上限）、`FanCurve`（插值 + 校验）、`FanRampLimiter`（800 RPM/s 限速），6 个策略测试。
 - `fanctl target`：按硬上限限幅后下发 `D7/D8`，实机验证不超峰。

@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using FanControl.Abstractions;
+using FanControl.Cli;
 using FanControl.Drivers;
+using FanControl.Drivers.Audio;
 using FanControl.Drivers.Ec;
 using FanControl.Domain;
 using FanControl.Engine;
@@ -20,10 +22,23 @@ for (int i = 0; i < args.Length - 1; i++)
     }
 }
 
+if (outPath is not null)
+{
+    fileLines = new List<string>();
+}
+
 int raw = 120;
 int seconds = 4;
 int rpmTarget = 4000;
 int duration = 120;
+int micDevice = 0;
+int stallFrom = 3000;
+int stallTo = 600;
+int stallStep = 200;
+int stallHold = 5;
+int burstSeconds = 2;
+int intervalSeconds = 10;
+bool listDevices = args.Contains("--list");
 string csvPath = string.Empty;
 bool confirmed = args.Contains("--yes");
 string values = "30,60,90,120,150,180,193";
@@ -58,6 +73,41 @@ for (int i = 0; i < args.Length - 1; i++)
     {
         csvPath = args[i + 1];
     }
+
+    if (args[i] == "--device" && int.TryParse(args[i + 1], out int parsedDevice))
+    {
+        micDevice = parsedDevice;
+    }
+
+    if (args[i] == "--from" && int.TryParse(args[i + 1], out int parsedFrom))
+    {
+        stallFrom = parsedFrom;
+    }
+
+    if (args[i] == "--to" && int.TryParse(args[i + 1], out int parsedTo))
+    {
+        stallTo = parsedTo;
+    }
+
+    if (args[i] == "--step" && int.TryParse(args[i + 1], out int parsedStep))
+    {
+        stallStep = parsedStep;
+    }
+
+    if (args[i] == "--hold" && int.TryParse(args[i + 1], out int parsedHold))
+    {
+        stallHold = parsedHold;
+    }
+
+    if (args[i] == "--burst" && int.TryParse(args[i + 1], out int parsedBurst))
+    {
+        burstSeconds = parsedBurst;
+    }
+
+    if (args[i] == "--interval" && int.TryParse(args[i + 1], out int parsedInterval))
+    {
+        intervalSeconds = parsedInterval;
+    }
 }
 
 void Write(string text)
@@ -78,6 +128,9 @@ int exitCode = command switch
     "rpm-test" => RpmTest(rpmTarget, seconds, confirmed),
     "target" => TargetTest(rpmTarget, seconds, confirmed),
     "control" => ControlTest(duration, confirmed),
+    "mic" => MicTest(micDevice, seconds, listDevices),
+    "stall" => AcousticTests.Stall(Write, micDevice, stallFrom, stallTo, stallStep, stallHold, confirmed),
+    "pulse" => AcousticTests.Pulse(Write, duration, burstSeconds, intervalSeconds, micDevice, confirmed),
     "loadtest" => LoadTest(duration, confirmed),
     _ => Usage(),
 };
@@ -114,7 +167,68 @@ int Usage()
     Console.WriteLine("      按 7163/6933 硬上限限幅后下发目标转速，验证不会超峰");
     Console.WriteLine("  fanctl control [--duration N] [--yes] [--out <文件>]");
     Console.WriteLine("      闭环控制：温度 → 曲线 → 限幅 → 限速 → D7/D8，观察跟踪后恢复自动");
+    Console.WriteLine("  fanctl mic --list | --device N [--seconds N]   麦克风设备列表/电平（dBFS）");
+    Console.WriteLine("  fanctl stall --from 3000 --to 600 --step 200 --hold 5 [--device N] [--yes]");
+    Console.WriteLine("      逐档降速，声学+转速判定最低不停转速与停转阈值");
+    Console.WriteLine("  fanctl pulse [--duration 40] [--burst 2] [--interval 10] [--yes]");
+    Console.WriteLine("      闭环下注入瞬时负载，检测转速“冲高后骤降”的脉冲");
     return 64;
+}
+
+int MicTest(int deviceIndex, int seconds, bool list)
+{
+    fileLines = new List<string>();
+
+    IReadOnlyList<AudioDevice> devices = AudioCapture.Enumerate();
+    if (list || devices.Count == 0)
+    {
+        Write($"输入设备 {devices.Count} 个：");
+        foreach (AudioDevice device in devices)
+        {
+            Write($"  [{device.Index}] {device.Name}  声道 {device.Channels}");
+        }
+
+        return devices.Count > 0 ? 0 : 3;
+    }
+
+    if (deviceIndex < 0 || deviceIndex >= devices.Count)
+    {
+        Write($"--device 超出范围 0–{devices.Count - 1}");
+        return 64;
+    }
+
+    Result<AudioCapture> opened = AudioCapture.Open(deviceIndex);
+    if (!opened.IsOk)
+    {
+        Write($"打开失败：{opened.Error}");
+        return 3;
+    }
+
+    using AudioCapture capture = opened.Value;
+    Write($"设备 [{deviceIndex}] {devices[deviceIndex].Name}  采样率 {capture.SampleRate} Hz");
+    Write("dBFS：-120 为静音，-20 以上很响");
+
+    double min = 0;
+    double max = -120;
+    double sum = 0;
+    int samples = 0;
+
+    for (int i = 0; i < seconds * 5; i++)
+    {
+        Thread.Sleep(200);
+        double db = capture.LastDb;
+        min = Math.Min(min, db);
+        max = Math.Max(max, db);
+        sum += db;
+        samples++;
+
+        int bar = (int)Math.Clamp((db + 80) / 60 * 40, 0, 40);
+        Write($"  {i * 0.2,5:0.0}s {db,7:0.0} dB  {new string('#', bar)}");
+    }
+
+    Write(string.Empty);
+    Write($"平均 {sum / Math.Max(1, samples):0.0} dB   最小 {min:0.0} dB   最大 {max:0.0} dB");
+    return 0;
 }
 
 int Sweep(string csv, int holdSeconds, bool confirmed)
