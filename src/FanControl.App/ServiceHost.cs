@@ -68,7 +68,7 @@ internal static class ServiceHost
 
             Thread worker = new(() =>
             {
-                int result = HeadlessEngine.Run(config, configPath, lockPath, stopPath, _cancellation.Token);
+                int result = HeadlessEngine.Run(config, configPath, lockPath, stopPath, _cancellation.Token, waitForDrivers: true);
 
                 if (result is 2 or 3)
                 {

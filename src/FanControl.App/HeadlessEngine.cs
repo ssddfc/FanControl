@@ -14,12 +14,30 @@ internal static class HeadlessEngine
         string configPath,
         string lockPath,
         string stopPath,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool waitForDrivers = false)
     {
         string? directory = Path.GetDirectoryName(lockPath);
         if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
+        }
+
+        if (waitForDrivers)
+        {
+            DateTime ready = DateTime.UtcNow.AddSeconds(20);
+            while (!DriverProbe.IsReady())
+            {
+                if (DateTime.UtcNow >= ready)
+                {
+                    FileLog.Error("engine", "等待驱动就绪超时（20 s）");
+                    return 4;
+                }
+
+                Thread.Sleep(300);
+            }
+
+            FileLog.Info("engine", "驱动已就绪，开始接管");
         }
 
         FileStream? lockStream;
