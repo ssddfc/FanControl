@@ -123,6 +123,17 @@ internal sealed partial class MainForm
         }
     }
 
+    /// <summary>每秒刷新时同步开关；询问/应用期间不由定时器改写用户刚点的状态。</summary>
+    private void SyncEnableCheckboxIfIdle()
+    {
+        if (_suppressCheckboxSync || _applying)
+        {
+            return;
+        }
+
+        SyncEnableCheckbox();
+    }
+
     private void LoadPlFieldsFromConfig()
     {
         PowerLimitSettingsConfig power = _config.PowerLimit;

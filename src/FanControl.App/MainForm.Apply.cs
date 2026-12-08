@@ -65,7 +65,7 @@ internal sealed partial class MainForm
     /// 顶部「应用」：一次提交当前方案（曲线/固定转速）+ PL 设置。
     /// 配置在 UI 线程写盘，硬件动作放后台；硬件失败时保留草稿可重试。
     /// </summary>
-    private void ApplyAllFromUi()
+    private void ApplyAllFromUi(bool? enableFanOverride = null)
     {
         if (_applying || _powerBusy)
         {
@@ -86,7 +86,7 @@ internal sealed partial class MainForm
         FanProfileConfig after = draft.Profiles.First(p => p.Id == draft.ActiveProfile);
         FanProfileConfig? before = _config.Profiles.FirstOrDefault(p => p.Id == draft.ActiveProfile);
         bool profileChanged = before is null || !ProfileEquals(before, after);
-        bool enableFan = _enableCheck.Checked;
+        bool enableFan = enableFanOverride ?? _enableCheck.Checked;
         bool wasActive = _runtime.ActiveProfile == draft.ActiveProfile;
 
         Result<Unit> saved = PersistConfig(draft);

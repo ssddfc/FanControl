@@ -42,6 +42,7 @@ internal sealed partial class MainForm
     private bool _powerBusy;
     private bool _applying;
     private bool _dirty;
+    private bool _suppressCheckboxSync;
     private PowerLimitState? _lastReadPower;
 
     private void AddLog(string message)

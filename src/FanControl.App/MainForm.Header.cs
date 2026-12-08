@@ -192,20 +192,29 @@ internal sealed partial class MainForm
         {
             if (_dirty)
             {
-                DialogResult choice = MessageBox.Show(
-                    this,
-                    "有未应用的修改（风扇曲线 + PL）。是否先应用这些修改，再启用风扇控制？",
-                    "FanControl",
-                    MessageBoxButtons.OKCancel,
-                    MessageBoxIcon.Question);
-
-                if (choice != DialogResult.OK)
+                // 模态询问期间每秒定时器仍在跑，先屏蔽复选框同步，避免把用户刚勾上的状态改回去。
+                _suppressCheckboxSync = true;
+                try
                 {
-                    SyncEnableCheckbox();
-                    return;
+                    DialogResult choice = MessageBox.Show(
+                        this,
+                        "有未应用的修改（风扇曲线 + PL）。是否先应用这些修改，再启用风扇控制？",
+                        "FanControl",
+                        MessageBoxButtons.OKCancel,
+                        MessageBoxIcon.Question);
+
+                    if (choice != DialogResult.OK)
+                    {
+                        SyncEnableCheckbox();
+                        return;
+                    }
+                }
+                finally
+                {
+                    _suppressCheckboxSync = false;
                 }
 
-                ApplyAllFromUi();
+                ApplyAllFromUi(enableFanOverride: true);
                 return;
             }
 

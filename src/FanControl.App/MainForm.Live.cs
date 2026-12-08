@@ -41,7 +41,7 @@ internal sealed partial class MainForm
             _editor.SetLive(celsius, snapshot.TargetFan0Rpm);
         }
 
-        SyncEnableCheckbox();
+        SyncEnableCheckboxIfIdle();
 
         if (state != _lastLoggedState && _lastLoggedState.Length > 0)
         {

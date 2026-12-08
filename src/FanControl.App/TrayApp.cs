@@ -169,7 +169,13 @@ internal sealed class TrayApp : IDisposable
             _mainForm = new MainForm(_runtime, _loaded);
         }
 
+        if (_mainForm.WindowState == FormWindowState.Minimized)
+        {
+            _mainForm.WindowState = FormWindowState.Normal;
+        }
+
         _mainForm.Show();
+        _mainForm.Activate();
         _mainForm.BringToFront();
     }
 
