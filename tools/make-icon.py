@@ -25,7 +25,9 @@ draw = ImageDraw.Draw(image)
 hub = SIZE * 0.085
 draw.ellipse([cx - hub, cy - hub, cx + hub, cy + hub], fill=BLUE)
 
-image.save(r"C:\Users\aaaa\Documents\FanControl\src\FanControl.App\app.ico",
+import os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+image.save(os.path.join(ROOT, "src", "FanControl.App", "app.ico"),
            sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-image.save(r"C:\Users\aaaa\Documents\FanControl\artifacts\icon-preview.png")
+image.save(os.path.join(ROOT, "artifacts", "icon-preview.png"))
 print("ok")

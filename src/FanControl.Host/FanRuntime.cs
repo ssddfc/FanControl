@@ -31,6 +31,15 @@ public sealed class FanRuntime : IDisposable
 
     public static Result<FanRuntime> Start(ITargetRpmSource target, ControlSettingsConfig settings, ILog? log = null)
     {
+        if (!HardwareIdentity.IsSupported(out string model))
+        {
+            return Result<FanRuntime>.Fail(new AppError(
+                ErrorCodes.Fc5014,
+                ErrorSeverity.Fault,
+                "不支持的机型：" + (model.Length == 0 ? "未知" : model),
+                "仅支持 MECHREVO 星耀14 / P916F-PTL；开发调试可设 " + HardwareIdentity.OverrideVariable + "=1 强制放行。"));
+        }
+
         Stopwatch watch = Stopwatch.StartNew();
 
         // 温度源（PawnIO）与 EC 端口（inpoutx64）互不依赖，冷启动并行打开，

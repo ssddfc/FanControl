@@ -22,6 +22,7 @@ public static class ErrorCodes
     public const string Fc5011 = "FC-5011";
     public const string Fc5012 = "FC-5012";
     public const string Fc5013 = "FC-5013";
+    public const string Fc5014 = "FC-5014";
     public const string Fc6001 = "FC-6001";
     public const string Fc6002 = "FC-6002";
     public const string Fc6003 = "FC-6003";

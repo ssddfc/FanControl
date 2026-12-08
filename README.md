@@ -16,6 +16,14 @@ MECHREVO 星耀14（P916F-PTL，Intel PTL）的**风扇调速 + PL 功耗墙**�
 - 开发约定与不变量：见 [AGENTS.md](AGENTS.md)
 - 架构 / 决策 / 踩坑：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/PITFALLS.md](docs/PITFALLS.md)
 
+## 支持机型与免责声明
+
+**仅支持 MECHREVO 星耀14（P916F-PTL，SMBIOS `XINGYAO Series`）。** EC 命令与风扇寄存器是机型相关的，换机型使用可能写错寄存器，导致风扇异常、过热甚至硬件风险。
+
+程序在启动写入前会校验 SMBIOS，不匹配时拒绝接管（只读诊断不受影响）。开发调试可设环境变量 `FANCONTROL_ALLOW_UNSUPPORTED=1` 强制放行。
+
+本项目按 MIT “按现状（AS IS）”提供，不附带任何担保；作者不对硬件损坏、数据丢失或保修失效承担责任。使用前请阅读 [docs/SAFETY.md](docs/SAFETY.md)。
+
 ## 快速开始
 
 ```powershell
