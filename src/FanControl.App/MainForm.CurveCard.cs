@@ -7,10 +7,9 @@ internal sealed partial class MainForm
 {
     private void BuildCurveCard()
     {
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(52)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(40)));
 
         TableLayoutPanel head = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         head.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -32,43 +31,15 @@ internal sealed partial class MainForm
         {
             if (!_syncingProfile)
             {
-                _applyState.Text = "有未应用的修改";
+                MarkDirty();
             }
         };
         BuildFixedPanel();
         host.Controls.Add(_fixedPanel);
         host.Controls.Add(_editor);
 
-        Panel footer = new() { Dock = DockStyle.Fill };
-        FlowLayoutPanel buttons = new()
-        {
-            Dock = DockStyle.Right,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            AutoSize = true,
-        };
-
-        Button apply = new() { Text = "应用", Width = LogicalToDeviceUnits(72), Height = LogicalToDeviceUnits(28) };
-        Button revert = new() { Text = "撤销", Width = LogicalToDeviceUnits(72), Height = LogicalToDeviceUnits(28) };
-        apply.Click += (_, _) => ApplyEditedProfile();
-        revert.Click += (_, _) =>
-        {
-            LoadProfileIntoEditor(_editingProfile);
-            _applyState.Text = "已撤销未应用的修改";
-            AddLog("撤销曲线修改");
-        };
-        buttons.Controls.Add(apply);
-        buttons.Controls.Add(revert);
-
-        _applyState.AutoSize = true;
-        _applyState.ForeColor = Color.FromArgb(110, 112, 122);
-        _applyState.Location = new Point(LogicalToDeviceUnits(2), LogicalToDeviceUnits(8));
-        footer.Controls.Add(buttons);
-        footer.Controls.Add(_applyState);
-
         layout.Controls.Add(head, 0, 0);
         layout.Controls.Add(host, 0, 1);
-        layout.Controls.Add(footer, 0, 2);
 
         _curveCard.Padding = new Padding(LogicalToDeviceUnits(14));
         _curveCard.Controls.Add(layout);
@@ -104,7 +75,7 @@ internal sealed partial class MainForm
         {
             if (!_syncingProfile)
             {
-                _applyState.Text = "有未应用的修改";
+                MarkDirty();
             }
         };
 
@@ -158,51 +129,5 @@ internal sealed partial class MainForm
         _curveHint.Text = fixedKind
             ? "固定转速方案：不随温度变化，仍受限幅与安全策略保护"
             : "点击添加 · 拖动调整 · 右键删除 · 悬停看坐标 · 虚线 = 90°C 温度墙";
-        _applyState.Text = string.Empty;
-    }
-
-    private void ApplyEditedProfile()
-    {
-        FanProfileConfig? profile = _config.Profiles.FirstOrDefault(p => p.Id == _editingProfile);
-        if (profile is null)
-        {
-            _applyState.Text = "找不到方案";
-            return;
-        }
-
-        Result<AppConfig> edited = profile.Kind == ProfileKinds.Fixed
-            ? ProfileEditor.SetFixedRpm(_config, profile.Id, (int)_fixedRpm.Value)
-            : ProfileEditor.SetCurve(_config, profile.Id, _editor.GetPoints().ToList());
-
-        if (!edited.IsOk)
-        {
-            _applyState.Text = "应用失败：" + edited.Error!.Message;
-            AddLog("应用失败：" + edited.Error!.Message);
-            return;
-        }
-
-        Result<Unit> saved = PersistConfig(edited.Value);
-        if (!saved.IsOk)
-        {
-            _applyState.Text = "保存失败：" + saved.Error!.Message;
-            AddLog("保存失败：" + saved.Error!.Message);
-            return;
-        }
-
-        _config = edited.Value;
-        bool active = _runtime.ActiveProfile == _editingProfile;
-        if (active)
-        {
-            bool started = _runtime.StartProfile(_editingProfile);
-            _applyState.Text = started ? "已应用并热更新" : "已保存，重启控制失败";
-            AddLog(started ? "方案已应用并热更新" : "方案已保存，控制重启失败：" + _runtime.Status);
-        }
-        else
-        {
-            _applyState.Text = "已保存（该方案未启用）";
-            AddLog("方案已保存（该方案未启用）");
-        }
-
-        RefreshLive();
     }
 }

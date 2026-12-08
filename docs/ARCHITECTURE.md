@@ -88,17 +88,29 @@ UI 结构（`FanControl.App`）：
 Program（单实例/启动/全局兜底）
  ├─ TrayApp（托盘；方案菜单随 ConfigChanged 重建）
  ├─ RuntimeController（配置、风扇引擎、PL 看门狗的唯一所有者）
- └─ MainForm（8 个 partial）
-     ├─ MainForm.cs            生命周期、宽/窄断点
+ └─ MainForm（12 个 partial）
+     ├─ MainForm.cs            生命周期、DPI 初始尺寸/居中
+     ├─ MainForm.Layout.cs     宽/窄断点、滚动与宽度钳制
      ├─ MainForm.Controls.cs   控件字段、日志、标题样式
-     ├─ MainForm.Header.cs     标题/启用开关/方案下拉/管理入口
+     ├─ MainForm.Header.cs     标题/启用开关/方案下拉/应用全部/撤销
      ├─ MainForm.Cards.cs      状态卡、日志卡
-     ├─ MainForm.CurveCard.cs  曲线/固定转速编辑与应用
-     ├─ MainForm.PowerCard.cs  PL 卡布局与读写逻辑
-     ├─ MainForm.PowerTasks.cs PL 后台任务与 UI 回切
+     ├─ MainForm.CurveCard.cs  曲线/固定转速草稿编辑
+     ├─ MainForm.PowerCard.cs  PL 草稿字段与读取
+     ├─ MainForm.Apply.cs      草稿合成、应用/撤销、脏状态
+     ├─ MainForm.Hardware.cs   后台硬件动作、忙碌状态、控件同步
+     ├─ MainForm.PowerTasks.cs PL 读取后台任务
      ├─ MainForm.ProfileManager.cs 方案管理对话框入口
-     ├─ MainForm.Live.cs       每秒刷新
+     ├─ MainForm.Live.cs       每秒刷新与运行方案同步
      └─ Ui/ProfileManagerForm  方案管理对话框（新建/重命名/删除/设默认）
+```
+
+应用流程（ADR-010）：
+
+```
+UI 草稿（曲线/固定转速 + PL） → ConfigDraftComposer 整单校验
+  → 保存 config.json（UI 线程，ConfigChanged 通知托盘）
+  → 后台：写 PL（锁定则启动看门狗） → 需要时重启/启动风扇控制
+  → 回 UI：刷新读数、看门狗状态与开关；失败保留草稿可重试
 ```
 
 这条链路就是后续所有功能的模板：端口接口 → 驱动实现 → 领域计算 → 调用方。
@@ -112,7 +124,7 @@ Program（单实例/启动/全局兜底）
 | Engine | 600 | 10 |
 | Drivers | 900 | 13 |
 | ViewModels | 600 | 10 |
-| App | 1600 | 22 |
+| App | 1700 | 26 |
 | Cli | 400 | 6 |
 | Tests | 1600 | 26 |
 

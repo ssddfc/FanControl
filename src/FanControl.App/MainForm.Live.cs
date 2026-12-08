@@ -13,6 +13,21 @@ internal sealed partial class MainForm
             ? _config.Profiles.FirstOrDefault(p => p.Id == activeId)?.Name ?? activeId
             : "未控制";
 
+        // 托盘/其它入口切换了方案时同步编辑器（有草稿时不覆盖）。
+        if (!_dirty
+            && !_applying
+            && !_powerBusy
+            && _runtime.ActiveProfile is { } activeProfile
+            && activeProfile != _editingProfile)
+        {
+            _editingProfile = activeProfile;
+            RefreshProfileCombo();
+            LoadProfileIntoEditor(activeProfile);
+            LoadPlFieldsFromConfig();
+            UpdateDirtyUi();
+            AddLog("已同步运行中的方案：" + CurrentProfileName());
+        }
+
         _statusText.Text =
             $"状态：{state}\n" +
             $"方案：{profile}\n" +
@@ -26,9 +41,7 @@ internal sealed partial class MainForm
             _editor.SetLive(celsius, snapshot.TargetFan0Rpm);
         }
 
-        _syncing = true;
-        _enableCheck.Checked = _runtime.ActiveProfile is not null;
-        _syncing = false;
+        SyncEnableCheckbox();
 
         if (state != _lastLoggedState && _lastLoggedState.Length > 0)
         {

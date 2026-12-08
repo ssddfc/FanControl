@@ -16,7 +16,7 @@ internal sealed partial class MainForm
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(26)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(20)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(32)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(24)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -42,11 +42,6 @@ internal sealed partial class MainForm
         _plRead.Height = LogicalToDeviceUnits(26);
         _plRead.Click += (_, _) => ReadPowerLimits();
 
-        _plApply.Text = "应用";
-        _plApply.Width = LogicalToDeviceUnits(64);
-        _plApply.Height = LogicalToDeviceUnits(26);
-        _plApply.Click += (_, _) => ApplyPowerLimits();
-
         _plLock.Text = "锁定并监视漂移（每 10 s）";
         _plLock.AutoSize = true;
         _plLock.Anchor = AnchorStyles.Left;
@@ -57,9 +52,18 @@ internal sealed partial class MainForm
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
+            Margin = Padding.Empty,
         };
         actions.Controls.Add(_plRead);
-        actions.Controls.Add(_plApply);
+        Label applyHint = new()
+        {
+            Text = "改完点顶部「应用全部」",
+            AutoSize = true,
+            ForeColor = Color.FromArgb(120, 122, 132),
+            Font = new Font("Microsoft YaHei UI", 8.25F),
+            Margin = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(7), 0, 0),
+        };
+        actions.Controls.Add(applyHint);
         layout.Controls.Add(actions, 0, 3);
         layout.SetColumnSpan(actions, 3);
         layout.Controls.Add(_plLock, 0, 4);
@@ -93,6 +97,12 @@ internal sealed partial class MainForm
         _plSeconds.Value = Math.Clamp(_config.PowerLimit.DurationSeconds, 1, 16);
         _plLock.Checked = _config.PowerLimit.Locked;
 
+        // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用」。
+        _pl1.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
+        _pl2.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
+        _plSeconds.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
+        _plLock.CheckedChanged += (_, _) => MarkDirtyUnlessSyncing();
+
         _powerCard.Padding = new Padding(LogicalToDeviceUnits(14));
         _powerCard.Controls.Add(layout);
     }
@@ -124,6 +134,14 @@ internal sealed partial class MainForm
         Margin = new Padding(LogicalToDeviceUnits(3), LogicalToDeviceUnits(2), 0, 0),
     };
 
+    private void MarkDirtyUnlessSyncing()
+    {
+        if (!_syncingPower)
+        {
+            MarkDirty();
+        }
+    }
+
     private void ReadPowerLimits() => RunPower(
         "读取 PL",
         () =>
@@ -145,107 +163,35 @@ internal sealed partial class MainForm
             return $"当前 PL1 {state.Value.Pl1Watts:0.#} W / PL2 {state.Value.Pl2Watts:0.#} W / " +
                    $"{state.Value.DurationSeconds:0.#} s";
         },
-        RefreshReadValues);
+        () => RefreshReadValues(fromApply: false));
 
-    private void ApplyPowerLimits()
-    {
-        PowerLimit limit = new((double)_pl1.Value, (double)_pl2.Value, (int)_plSeconds.Value);
-        if (!PowerLimitRules.TryValidate(limit, out string? error))
-        {
-            _plState.Text = "参数非法：" + error;
-            AddLog("PL 参数非法：" + error);
-            return;
-        }
-
-        bool locked = _plLock.Checked;
-        AppConfig updated = _config with
-        {
-            PowerLimit = new PowerLimitSettingsConfig
-            {
-                Pl1Watts = limit.Pl1Watts,
-                Pl2Watts = limit.Pl2Watts,
-                DurationSeconds = limit.DurationSeconds,
-                Locked = locked,
-            },
-        };
-
-        // 配置写盘与 ConfigChanged 事件留在 UI 线程，避免托盘菜单被后台线程改动。
-        Result<Unit> saved = PersistConfig(updated);
-        if (!saved.IsOk)
-        {
-            _plState.Text = "保存 PL 设置失败：" + saved.Error!.Message;
-            AddLog("保存 PL 设置失败：" + saved.Error!.Message);
-            return;
-        }
-
-        RunPower(
-            locked ? "写入并锁定 PL" : "写入 PL",
-            () => ApplyPowerCore(limit, locked),
-            RefreshReadValues);
-    }
-
-    private string ApplyPowerCore(PowerLimit limit, bool locked)
-    {
-        if (locked)
-        {
-            Result<Unit> result = _runtime.EnablePowerLimitLock(limit);
-            if (!result.IsOk)
-            {
-                return "锁定失败：" + result.Error!.Message;
-            }
-
-            PowerLimitWatchdogStatus status = _runtime.PowerLimitStatus;
-            if (status.Pl1Watts is { } pl1 && status.Pl2Watts is { } pl2)
-            {
-                _lastReadPower = new PowerLimitState(
-                    pl1,
-                    pl2,
-                    status.DurationSeconds ?? limit.DurationSeconds);
-            }
-
-            return $"已写入并锁定 PL1 {limit.Pl1Watts:0.#} W / PL2 {limit.Pl2Watts:0.#} W / " +
-                   $"{limit.DurationSeconds} s，看门狗每 10 s 检查";
-        }
-
-        _runtime.DisablePowerLimitLock();
-
-        Result<MsrPowerLimit> created2 = MsrPowerLimit.Create();
-        if (!created2.IsOk)
-        {
-            return "PL 设置已保存，但写入失败：" + created2.Error!.Message;
-        }
-
-        using MsrPowerLimit power2 = created2.Value;
-        Result<Unit> applied = power2.Apply(limit);
-        if (!applied.IsOk)
-        {
-            return "写入 PL 失败：" + applied.Error!.Message;
-        }
-
-        Result<PowerLimitState> state = power2.Read();
-        if (!state.IsOk)
-        {
-            return "写入成功，但回读失败：" + state.Error!.Message;
-        }
-
-        _lastReadPower = state.Value;
-        return $"已写入并保存 PL1 {state.Value.Pl1Watts:0.#} W / PL2 {state.Value.Pl2Watts:0.#} W / " +
-               $"{state.Value.DurationSeconds:0.#} s（未锁定）";
-    }
-
-    private void RefreshReadValues()
+    private void RefreshReadValues(bool fromApply)
     {
         if (_lastReadPower is not { } state)
         {
             return;
         }
 
-        _pl1.Value = (decimal)Math.Clamp(state.Pl1Watts, (double)_pl1.Minimum, (double)_pl1.Maximum);
-        _pl2.Value = (decimal)Math.Clamp(state.Pl2Watts, (double)_pl2.Minimum, (double)_pl2.Maximum);
-        _plSeconds.Value = Math.Clamp(
-            (int)Math.Round(state.DurationSeconds),
-            (int)_plSeconds.Minimum,
-            (int)_plSeconds.Maximum);
+        _syncingPower = true;
+        try
+        {
+            _pl1.Value = (decimal)Math.Clamp(state.Pl1Watts, (double)_pl1.Minimum, (double)_pl1.Maximum);
+            _pl2.Value = (decimal)Math.Clamp(state.Pl2Watts, (double)_pl2.Minimum, (double)_pl2.Maximum);
+            _plSeconds.Value = Math.Clamp(
+                (int)Math.Round(state.DurationSeconds),
+                (int)_plSeconds.Minimum,
+                (int)_plSeconds.Maximum);
+        }
+        finally
+        {
+            _syncingPower = false;
+        }
+
         _plCurrent.Text = $"当前：PL1 {state.Pl1Watts:0.#} W / PL2 {state.Pl2Watts:0.#} W / {state.DurationSeconds:0.#} s";
+
+        if (!fromApply)
+        {
+            MarkDirty();
+        }
     }
 }

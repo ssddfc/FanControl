@@ -7,6 +7,21 @@ internal sealed partial class MainForm
 {
     private void OpenProfileManager()
     {
+        if (_applying || _powerBusy)
+        {
+            return;
+        }
+
+        if (_dirty)
+        {
+            if (!ConfirmDiscard("打开方案管理"))
+            {
+                return;
+            }
+
+            RevertAllFromUi();
+        }
+
         using ProfileManagerForm dialog = new(_config, PersistConfig);
         dialog.ShowDialog(this);
 
@@ -17,11 +32,18 @@ internal sealed partial class MainForm
 
         AppConfig config = dialog.Config;
         _config = config;
+        _dirty = false;
 
         if (_runtime.ActiveProfile is { } activeId && config.Profiles.All(p => p.Id != activeId))
         {
-            _runtime.RestoreAuto();
-            AddLog("正在运行的方案已被删除，已恢复固件自动控制");
+            RunHardware(
+                "方案已删除，正在恢复固件自动…",
+                () =>
+                {
+                    _runtime.RestoreAuto();
+                    return (true, "正在运行的方案已被删除，已恢复固件自动控制");
+                },
+                SyncEnableCheckbox);
         }
 
         if (config.Profiles.All(p => p.Id != _editingProfile))
@@ -31,6 +53,9 @@ internal sealed partial class MainForm
 
         RefreshProfileCombo();
         LoadProfileIntoEditor(_editingProfile);
+        LoadPlFieldsFromConfig();
+        UpdateDirtyUi();
+        UpdateInteractive();
         AddLog($"方案列表已更新（{config.Profiles.Count} 个）");
         RefreshLive();
     }

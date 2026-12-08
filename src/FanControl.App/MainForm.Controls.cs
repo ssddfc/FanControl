@@ -9,6 +9,9 @@ internal sealed partial class MainForm
     private readonly CheckBox _enableCheck = new();
     private readonly ComboBox _profiles = new();
     private readonly Button _manageButton = new();
+    private readonly Button _applyAllButton = new();
+    private readonly Button _revertAllButton = new();
+    private readonly Label _dirtyLabel = new();
 
     private readonly CardPanel _statusCard = new();
     private readonly Label _statusText = new();
@@ -19,14 +22,12 @@ internal sealed partial class MainForm
     private readonly Panel _fixedPanel = new();
     private readonly NumericUpDown _fixedRpm = new();
     private readonly Label _curveHint = new();
-    private readonly Label _applyState = new();
 
     private readonly CardPanel _powerCard = new();
     private readonly NumericUpDown _pl1 = new();
     private readonly NumericUpDown _pl2 = new();
     private readonly NumericUpDown _plSeconds = new();
     private readonly Button _plRead = new();
-    private readonly Button _plApply = new();
     private readonly CheckBox _plLock = new();
     private readonly Label _plCurrent = new();
     private readonly Label _plState = new();
@@ -37,7 +38,10 @@ internal sealed partial class MainForm
 
     private bool _updatingProfiles;
     private bool _syncingProfile;
+    private bool _syncingPower;
     private bool _powerBusy;
+    private bool _applying;
+    private bool _dirty;
     private PowerLimitState? _lastReadPower;
 
     private void AddLog(string message)

@@ -32,15 +32,42 @@ internal sealed partial class MainForm
         _manageButton.Margin = Padding.Empty;
         _manageButton.Click += (_, _) => OpenProfileManager();
 
+        _applyAllButton.Text = "应用全部";
+        _applyAllButton.Width = LogicalToDeviceUnits(84);
+        _applyAllButton.Height = LogicalToDeviceUnits(26);
+        _applyAllButton.Anchor = AnchorStyles.Right;
+        _applyAllButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
+        _applyAllButton.Enabled = false;
+        _applyAllButton.Click += (_, _) => ApplyAllFromUi();
+
+        _revertAllButton.Text = "撤销";
+        _revertAllButton.Width = LogicalToDeviceUnits(68);
+        _revertAllButton.Height = LogicalToDeviceUnits(26);
+        _revertAllButton.Anchor = AnchorStyles.Right;
+        _revertAllButton.Margin = Padding.Empty;
+        _revertAllButton.Enabled = false;
+        _revertAllButton.Click += (_, _) => RevertAllFromUi();
+
+        _dirtyLabel.AutoSize = false;
+        _dirtyLabel.Dock = DockStyle.Fill;
+        _dirtyLabel.AutoEllipsis = true;
+        _dirtyLabel.TextAlign = ContentAlignment.MiddleLeft;
+        _dirtyLabel.Font = new Font("Microsoft YaHei UI", 8.25F);
+        _dirtyLabel.ForeColor = Color.FromArgb(120, 122, 132);
+        _dirtyLabel.Margin = new Padding(0, LogicalToDeviceUnits(2), 0, 0);
+        _dirtyLabel.Text = string.Empty;
+
         _header.Dock = DockStyle.Fill;
         _header.AutoSize = true;
         _header.ColumnCount = 5;
-        _header.RowCount = 1;
+        _header.RowCount = 2;
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _header.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
         _header.Margin = new Padding(
             LogicalToDeviceUnits(16), LogicalToDeviceUnits(12), LogicalToDeviceUnits(16), LogicalToDeviceUnits(4));
 
@@ -49,7 +76,13 @@ internal sealed partial class MainForm
         _header.Controls.Add(_profiles, 3, 0);
         _header.Controls.Add(_manageButton, 4, 0);
 
+        _header.Controls.Add(_dirtyLabel, 0, 1);
+        _header.SetColumnSpan(_dirtyLabel, 3);
+        _header.Controls.Add(_applyAllButton, 3, 1);
+        _header.Controls.Add(_revertAllButton, 4, 1);
+
         RefreshProfileCombo();
+        UpdateDirtyUi();
     }
 
     private void OnProfileSelected()
@@ -67,10 +100,60 @@ internal sealed partial class MainForm
             return;
         }
 
+        if (_dirty && !ConfirmDiscard("切换方案"))
+        {
+            RestoreProfileComboSelection();
+            return;
+        }
+
         _editingProfile = profile.Id;
-        LoadProfileIntoEditor(_editingProfile);
-        _applyState.Text = "已切换方案（未应用）";
-        AddLog($"切换到方案 {profile.Name}（未应用）");
+        _dirty = false;
+        LoadProfileIntoEditor(profile.Id);
+        LoadPlFieldsFromConfig();
+        UpdateDirtyUi();
+
+        // 运行中：直接切换（曲线/固定转速按已保存配置生效）；未启用：只记住方案。
+        if (_runtime.ActiveProfile is not null)
+        {
+            RunHardware(
+                "正在切换方案…",
+                () =>
+                {
+                    bool started = _runtime.StartProfile(profile.Id);
+                    return (started, started
+                        ? $"已切换方案：{profile.Name}"
+                        : "切换方案失败：" + _runtime.Status);
+                },
+                SyncEnableCheckbox);
+            return;
+        }
+
+        Result<Unit> saved = PersistConfig(_config with { ActiveProfile = profile.Id });
+        if (saved.IsOk)
+        {
+            _config = _runtime.Config;
+            AddLog($"已选择方案 {profile.Name}（风扇控制未启用）");
+        }
+        else
+        {
+            AddLog("记住方案失败：" + saved.Error!.Message);
+        }
+
+        RefreshLive();
+    }
+
+    private void RestoreProfileComboSelection()
+    {
+        _updatingProfiles = true;
+        try
+        {
+            int index = _config.Profiles.FindIndex(p => p.Id == _editingProfile);
+            _profiles.SelectedIndex = index >= 0 ? index : 0;
+        }
+        finally
+        {
+            _updatingProfiles = false;
+        }
     }
 
     private void RefreshProfileCombo()
@@ -100,22 +183,52 @@ internal sealed partial class MainForm
 
     private void ToggleEnableView(bool enabled)
     {
-        if (_syncing)
+        if (_syncing || _applying || _powerBusy)
         {
             return;
         }
 
         if (enabled)
         {
-            bool started = _runtime.StartProfile(_editingProfile);
-            AddLog(started ? $"已启用风扇控制：{_editingProfile}" : "启用失败：" + _runtime.Status);
-        }
-        else
-        {
-            _runtime.RestoreAuto();
-            AddLog("已停用风扇控制，恢复固件自动");
+            if (_dirty)
+            {
+                DialogResult choice = MessageBox.Show(
+                    this,
+                    "有未应用的修改（风扇曲线 + PL）。是否先应用这些修改，再启用风扇控制？",
+                    "FanControl",
+                    MessageBoxButtons.OKCancel,
+                    MessageBoxIcon.Question);
+
+                if (choice != DialogResult.OK)
+                {
+                    SyncEnableCheckbox();
+                    return;
+                }
+
+                ApplyAllFromUi();
+                return;
+            }
+
+            RunHardware(
+                "正在启用风扇控制…",
+                () =>
+                {
+                    bool started = _runtime.StartProfile(_editingProfile);
+                    return (started, started
+                        ? $"已启用风扇控制：{CurrentProfileName()}"
+                        : "启用失败：" + _runtime.Status);
+                },
+                SyncEnableCheckbox);
+            return;
         }
 
-        RefreshLive();
+        RunHardware(
+            "正在恢复固件自动…",
+            () =>
+            {
+                _runtime.RestoreAuto();
+                return (true, "已停用风扇控制，恢复固件自动");
+            },
+            SyncEnableCheckbox);
     }
 }

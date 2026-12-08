@@ -1,0 +1,158 @@
+using FanControl.Abstractions;
+
+namespace FanControl.App;
+
+internal sealed partial class MainForm
+{
+    /// <summary>
+    /// 后台执行硬件动作（切换方案/启用/应用），完成后回 UI 线程。
+    /// SAFETY §4：EC/MSR 写入不能放在 UI 线程。
+    /// </summary>
+    private void RunHardware(
+        string busyText,
+        Func<(bool Ok, string Message)> work,
+        Action? after = null,
+        bool keepDirtyOnFailure = false)
+    {
+        if (_applying || _powerBusy)
+        {
+            AddLog("正在处理，请稍候");
+            return;
+        }
+
+        _applying = true;
+        _dirtyLabel.Text = busyText;
+        _dirtyLabel.ForeColor = Color.FromArgb(120, 122, 132);
+        UpdateInteractive();
+
+        Task.Run(() =>
+        {
+            (bool Ok, string Message) result;
+            try
+            {
+                result = work();
+            }
+            catch (Exception ex)
+            {
+                result = (false, "操作异常：" + ex.Message);
+            }
+
+            void Complete()
+            {
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                _applying = false;
+                after?.Invoke();
+
+                if (result.Ok)
+                {
+                    // StartProfile 会把 ActiveProfile 写回 runtime.Config，UI 副本跟上。
+                    _config = _runtime.Config;
+                }
+
+                if (!result.Ok && keepDirtyOnFailure)
+                {
+                    _dirty = true;
+                    UpdateDirtyUi(result.Message);
+                }
+                else
+                {
+                    UpdateDirtyUi();
+                }
+
+                _plState.Text = result.Message;
+                _plState.Visible = true;
+                AddLog(result.Message);
+                UpdateInteractive();
+                RefreshLive();
+            }
+
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (IsHandleCreated)
+            {
+                try
+                {
+                    BeginInvoke(Complete);
+                }
+                catch (InvalidOperationException)
+                {
+                    // 窗口在操作期间销毁，丢弃结果
+                }
+            }
+            else
+            {
+                Complete();
+            }
+        });
+    }
+
+    private void UpdateInteractive()
+    {
+        bool idle = !_applying && !_powerBusy;
+        _enableCheck.Enabled = idle;
+        _profiles.Enabled = idle;
+        _manageButton.Enabled = idle;
+        _editor.Enabled = idle;
+        _fixedRpm.Enabled = idle && _fixedPanel.Visible;
+        _pl1.Enabled = idle;
+        _pl2.Enabled = idle;
+        _plSeconds.Enabled = idle;
+        _plLock.Enabled = idle;
+        _plRead.Enabled = idle;
+        _applyAllButton.Enabled = idle && _dirty;
+        _revertAllButton.Enabled = idle && _dirty;
+    }
+
+    private void SyncEnableCheckbox()
+    {
+        _syncing = true;
+        try
+        {
+            _enableCheck.Checked = _runtime.ActiveProfile is not null;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private void LoadPlFieldsFromConfig()
+    {
+        PowerLimitSettingsConfig power = _config.PowerLimit;
+        _syncingPower = true;
+        try
+        {
+            _pl1.Value = (decimal)Math.Clamp(power.Pl1Watts, 2, 38);
+            _pl2.Value = (decimal)Math.Clamp(power.Pl2Watts, 5, 50);
+            _plSeconds.Value = Math.Clamp(power.DurationSeconds, 1, 16);
+            _plLock.Checked = power.Locked;
+        }
+        finally
+        {
+            _syncingPower = false;
+        }
+    }
+
+    private bool ConfirmDiscard(string action)
+    {
+        return MessageBox.Show(
+            this,
+            $"有未应用的修改（风扇曲线 + PL）。{action}会丢弃这些修改，是否继续？",
+            "FanControl",
+            MessageBoxButtons.OKCancel,
+            MessageBoxIcon.Warning) == DialogResult.OK;
+    }
+
+    private string CurrentProfileName()
+    {
+        string id = _runtime.ActiveProfile ?? _editingProfile;
+        return _config.Profiles.FirstOrDefault(p => p.Id == id)?.Name ?? id;
+    }
+}

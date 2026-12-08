@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Reflection;
 using System.Text;
 using FanControl.Abstractions;
 using FanControl.App;
@@ -37,6 +38,9 @@ public static class UiSnapshotTests
                 Capture(form, 560, 720, Path.Combine(root, "01-narrow-curve.png"), Path.Combine(root, "01-narrow-curve.bounds.txt"));
                 Capture(form, 1120, 780, Path.Combine(root, "02-wide-curve.png"), Path.Combine(root, "02-wide-curve.bounds.txt"));
                 Capture(form, 900, 780, Path.Combine(root, "03-mid-curve.png"), Path.Combine(root, "03-mid-curve.bounds.txt"));
+
+                MakeDirty(form);
+                Capture(form, 1120, 780, Path.Combine(root, "07-wide-dirty.png"), Path.Combine(root, "07-wide-dirty.bounds.txt"));
             }
 
             AppConfig fixedConfig = WithFixedProfile();
@@ -70,6 +74,16 @@ public static class UiSnapshotTests
         };
 
         return config with { Profiles = profiles, ActiveProfile = "fixed-1" };
+    }
+
+    private static void MakeDirty(MainForm form)
+    {
+        // 改一个 PL 值，走真实 ValueChanged → MarkDirty 路径，用于检查「应用全部」的可用状态。
+        FieldInfo? field = typeof(MainForm).GetField("_pl1", BindingFlags.Instance | BindingFlags.NonPublic);
+        if (field?.GetValue(form) is NumericUpDown pl1)
+        {
+            pl1.Value = Math.Min(pl1.Maximum, pl1.Value + 1);
+        }
     }
 
     private static void Capture(MainForm form, int width, int height, string imagePath, string boundsPath)
