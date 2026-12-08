@@ -8,7 +8,14 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
 if (-not $Target) {
-    $Target = Join-Path $root 'artifacts\publish\0.1.0\FanControl\FanControl.exe'
+    $installRoot = Join-Path $env:ProgramFiles 'FanControl'
+    $latest = Get-ChildItem $installRoot -Directory -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($latest) {
+        $Target = Join-Path $latest.FullName 'FanControl.exe'
+    } else {
+        $Target = Join-Path $root 'artifacts\publish\0.2.1\FanControl\FanControl.exe'
+    }
 }
 
 if (-not (Test-Path $Target)) {

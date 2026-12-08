@@ -26,6 +26,11 @@ public static class FileLog
                 Directory.CreateDirectory(DirectoryPath);
                 string path = Path.Combine(DirectoryPath, $"fancontrol-{DateTime.Now:yyyyMMdd}.log");
                 string line = $"{DateTime.Now:HH:mm:ss.fff} {level,-5} {category,-10} {message}{Environment.NewLine}";
+
+                if (File.Exists(path) && new FileInfo(path).Length > 5 * 1024 * 1024)
+                {
+                    File.Move(path, path + ".old", overwrite: true);
+                }
                 File.AppendAllText(path, line, new UTF8Encoding(false));
                 Cleanup();
             }

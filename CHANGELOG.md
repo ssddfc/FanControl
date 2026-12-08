@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+### Added
+
+- 安装脚本 `build/install.ps1`：安装到 `%ProgramFiles%\FanControl\<version>`，用户组只读 RX、Administrators/SYSTEM 完全控制，替换 exe 需管理员；快捷方式与计划任务一并指向安装目录。
+- 文件日志单文件 5 MB 上限，超出轮转为 `.old`。
+
+### Changed
+
+- 计划任务改用 XML 注册：`Command` 不带引号、`Arguments=--tray`，修复 `/TR` 引号路径导致任务返回 0 却不启动进程。
+- 版本号 0.2.0 → 0.2.1。
+
+### Fixed
+
+- 安装脚本 ACL 清空问题：`icacls /T` 会把文件 DACL 置空导致管理员也无法覆盖；改为安装前 `/reset /T`、硬化只作用于安装根目录。
+- `DriverService.TryStart` 异步读取 `sc.exe` 输出，避免管道填满。
+- `tools/create-shortcut.ps1` 默认目标改为 Program Files 下最新安装，不再写死 0.1.0。
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

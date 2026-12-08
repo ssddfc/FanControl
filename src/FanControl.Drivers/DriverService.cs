@@ -28,6 +28,11 @@ public static class DriverService
                 return false;
             }
 
+            process.OutputDataReceived += (_, _) => { };
+            process.ErrorDataReceived += (_, _) => { };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
             if (!process.WaitForExit((int)Math.Max(1000, timeout.TotalMilliseconds)))
             {
                 try
