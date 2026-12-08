@@ -9,7 +9,7 @@ MECHREVO 星耀14（P916F-PTL，Intel PTL）的**风扇调速 + PL 功耗墙**�
 
 | 普通用户 | 开发者 |
 |---|---|
-| 下载 `FanControl-Setup-<version>.exe` 双击安装 | `.\build\verify.ps1`（构建 + 测试） |
+| [下载最新安装包](https://github.com/ssddfc/FanControl/releases/latest) 双击安装 | `.\build\verify.ps1`（构建 + 测试） |
 | 卸载走「设置 → 应用」 | `.\build\make-setup.ps1`（打包安装器） |
 
 - 当前进度与阻塞：见 [STATUS.md](STATUS.md)
