@@ -36,8 +36,7 @@ Write-Host 'Packaging payload ...'
 Compress-Archive -Path (Join-Path $publish 'FanControl'), (Join-Path $publish 'fanctl') -DestinationPath $payload -CompressionLevel Optimal
 Write-Host ("Payload: {0:N0} bytes" -f (Get-Item $payload).Length)
 
-$out = Join-Path $root "artifacts\setup\$Version"
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+$out = Join-Path $root ("artifacts\setup\build-" + $Version + "-" + (Get-Date -Format 'HHmmss'))
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 
 Write-Host 'Building Setup.exe ...'
@@ -49,8 +48,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Setup build failed.' }
 
 $produced = Join-Path $out 'FanControl-Setup.exe'
 if (-not (Test-Path $produced)) { throw "Setup exe not found: $produced" }
-$final = Join-Path $out "FanControl-Setup-$Version.exe"
-Move-Item $produced $final -Force
+$final = Join-Path $root "artifacts\setup\FanControl-Setup-$Version.exe"
+Copy-Item $produced $final -Force
 Remove-Item $payload -Force
 
 Write-Host ''

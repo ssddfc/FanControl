@@ -40,7 +40,7 @@ FanControl.exe --create-shortcut      # 在桌面创建带图标的快捷方式
 
 ```powershell
 .\build\publish.ps1      # 先发布程序
-.\build\make-setup.ps1   # 生成 artifacts\setup\<version>\FanControl-Setup-<version>.exe
+.\build\make-setup.ps1   # 生成 artifacts\setup\FanControl-Setup-<version>.exe
 ```
 
 - 安装包内嵌 payload，双击即装，不要求用户会用 PowerShell。

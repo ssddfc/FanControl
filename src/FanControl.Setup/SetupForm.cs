@@ -18,49 +18,55 @@ internal sealed class SetupForm : Form
         _uninstall = uninstall;
         _target = target;
 
+        // 手动按 DPI 缩放：AutoScaleMode=None，避免“字体放大、坐标不放大”导致的挤压。
+        float scale = DeviceDpi / 96f;
+        int S(int value) => (int)Math.Round(value * scale);
+
         Text = uninstall ? "卸载 FanControl" : "FanControl 安装程序";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(460, 300);
+        AutoScaleMode = AutoScaleMode.None;
+        ClientSize = new Size(S(480), S(320));
         BackColor = Color.White;
         Font = new Font("Microsoft YaHei UI", 9F);
-        AutoScaleMode = AutoScaleMode.Dpi;
 
         _title.Text = uninstall ? "卸载 FanControl" : "FanControl 安装程序";
-        _title.Font = new Font("Microsoft YaHei UI", 16F, FontStyle.Bold);
+        _title.Font = new Font("Microsoft YaHei UI", 15F, FontStyle.Bold);
         _title.AutoSize = true;
-        _title.Location = new Point(24, 22);
+        _title.Location = new Point(S(24), S(20));
 
-        _subtitle.Text = $"版本 {Installer.Version} · 安装到 {_target}";
+        _subtitle.Text = $"版本 {Installer.Version}";
         _subtitle.AutoSize = true;
         _subtitle.ForeColor = Color.FromArgb(110, 112, 122);
-        _subtitle.Location = new Point(26, 62);
+        _subtitle.Location = new Point(S(26), S(58));
 
         _desktop.Text = "创建桌面快捷方式";
         _desktop.Checked = true;
         _desktop.AutoSize = true;
-        _desktop.Location = new Point(26, 96);
+        _desktop.Location = new Point(S(26), S(92));
 
         _autostart.Text = "登录时自动启动并接管风扇";
         _autostart.Checked = true;
         _autostart.AutoSize = true;
-        _autostart.Location = new Point(26, 124);
+        _autostart.Location = new Point(S(26), S(120));
 
         _primary.Text = uninstall ? "卸载" : "安装";
-        _primary.Size = new Size(120, 34);
-        _primary.Location = new Point(26, 176);
+        _primary.Size = new Size(S(120), S(32));
+        _primary.Location = new Point(S(26), S(160));
         _primary.Click += (_, _) => OnPrimary();
 
-        _status.Text = uninstall ? "卸载会恢复固件自动控制，并保留用户配置。" : "安装会写入 Program Files，需要管理员权限。";
+        _status.Text = uninstall
+            ? "卸载会恢复固件自动控制，并保留用户配置。"
+            : "安装到 Program Files，需要管理员权限。";
         _status.AutoSize = false;
-        _status.Size = new Size(400, 36);
-        _status.Location = new Point(26, 220);
+        _status.Size = new Size(S(420), S(56));
+        _status.Location = new Point(S(26), S(204));
         _status.ForeColor = Color.FromArgb(90, 92, 100);
 
-        _progress.Location = new Point(26, 260);
-        _progress.Size = new Size(408, 6);
+        _progress.Location = new Point(S(26), S(280));
+        _progress.Size = new Size(S(428), S(8));
         _progress.Style = ProgressBarStyle.Marquee;
         _progress.MarqueeAnimationSpeed = 30;
         _progress.Visible = false;

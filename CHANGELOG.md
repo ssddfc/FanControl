@@ -31,6 +31,10 @@
 - 图形安装器 `FanControl-Setup-<version>.exe`：内嵌 payload，双击安装（UAC → 选项 → 进度 → 完成）；写入 Program Files、ACL 硬化、登录/开机任务、桌面与开始菜单快捷方式，并在“设置 → 应用”注册卸载项。卸载器恢复固件自动后清理文件/任务/注册表/快捷方式，用户配置与日志保留。
 - 静默模式 `--silent` / `--silent-uninstall`；`build/make-setup.ps1` 一键打包。
 
+### Fixed
+
+- 安装器界面在 200% DPI 下字体放大、坐标不放大导致文字重叠；改为按 `DeviceDpi` 手动缩放整套尺寸。
+
 ### Changed
 
 - 生产回滚到 0.3.0 任务模式：删除 FanControlEngine 服务，保留 FanControl（登录）与 FanControlBoot（开机）两个任务；uild/rollback.ps1 支持指定版本并重建任务/快捷方式。
