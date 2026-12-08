@@ -15,9 +15,9 @@ internal sealed partial class MainForm
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(26)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(20)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(34)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(32)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(24)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(28)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Label title = CardTitle("PL 功耗墙");
@@ -57,7 +57,7 @@ internal sealed partial class MainForm
         actions.Controls.Add(_plRead);
         Label applyHint = new()
         {
-            Text = "时间窗只支持 1/2/4/8/16 s；改完点顶部「应用全部」",
+            Text = "仅 1/2/4/8/16 s",
             AutoSize = true,
             ForeColor = Color.FromArgb(120, 122, 132),
             Font = new Font("Microsoft YaHei UI", 8.25F),
@@ -71,12 +71,15 @@ internal sealed partial class MainForm
 
         _plCurrent.AutoSize = true;
         _plCurrent.Text = "当前：未读取";
-        _plState.AutoSize = true;
+        _plState.AutoSize = false;
+        _plState.Dock = DockStyle.Top;
+        _plState.Height = LogicalToDeviceUnits(20);
+        _plState.AutoEllipsis = true;
         _plState.Visible = false;
         _plState.ForeColor = Color.FromArgb(120, 122, 132);
         _plWatchdog.AutoSize = false;
         _plWatchdog.Dock = DockStyle.Top;
-        _plWatchdog.Height = LogicalToDeviceUnits(20);
+        _plWatchdog.Height = LogicalToDeviceUnits(34);
         _plWatchdog.AutoEllipsis = true;
         _plWatchdog.ForeColor = Color.FromArgb(120, 122, 132);
         _plWatchdog.Font = new Font("Microsoft YaHei UI", 8.25F);

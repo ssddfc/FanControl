@@ -29,8 +29,8 @@ internal sealed partial class MainForm
         _leftStack.ColumnCount = 1;
         _leftStack.RowCount = 3;
         _leftStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(200)));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(214)));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(180)));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(252)));
         _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         _narrowBody.Dock = DockStyle.Fill;
