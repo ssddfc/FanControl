@@ -89,9 +89,14 @@ internal static class PlCommand
         }
 
         int encodable = PowerLimitRules.NearestEncodableSeconds(limit.DurationSeconds);
+        if (!PowerLimitRules.IsEncodableSeconds(limit.DurationSeconds))
+        {
+            output.Write($"时间窗只能取 1/2/4/8/16 s（硬件编码限制）：{limit.DurationSeconds}，最接近的是 {encodable} s");
+            return 64;
+        }
+
         output.Write(
-            $"请求 PL1 {limit.Pl1Watts:0.#} W / PL2 {limit.Pl2Watts:0.#} W / {limit.DurationSeconds} s" +
-            $"（硬件可编码 {encodable} s）");
+            $"请求 PL1 {limit.Pl1Watts:0.#} W / PL2 {limit.Pl2Watts:0.#} W / {limit.DurationSeconds} s");
 
         if (!options.Confirmed)
         {

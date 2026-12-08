@@ -63,6 +63,14 @@ public static class ConfigDraftComposer
                 "PL 参数非法：" + plError));
         }
 
+        if (!PowerLimitRules.IsEncodableSeconds(limit.DurationSeconds))
+        {
+            return Result<AppConfig>.Fail(new AppError(
+                ErrorCodes.Fc3002,
+                ErrorSeverity.Warning,
+                "时间窗只能取 1/2/4/8/16 s（硬件编码限制）：" + limit.DurationSeconds));
+        }
+
         return Result<AppConfig>.Ok(edited.Value with
         {
             ActiveProfile = profileId,

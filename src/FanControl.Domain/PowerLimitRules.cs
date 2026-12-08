@@ -16,6 +16,9 @@ public static class PowerLimitRules
 
     private static readonly int[] EncodableSeconds = { 1, 2, 4, 8, 16 };
 
+    /// <summary>硬件只能编码 1/2/4/8/16 s；UI 与 CLI 在写入前必须检查。</summary>
+    public static bool IsEncodableSeconds(int seconds) => Array.IndexOf(EncodableSeconds, seconds) >= 0;
+
     public static bool TryValidate(PowerLimit limit, out string? error)
     {
         error = null;

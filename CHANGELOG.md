@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1] - 2026-12-08
+
+### Fixed
+
+- 时间窗只能编码 1/2/4/8/16 s，但 UI/CLI 允许 1–16 任意值：写入 12 s 实际落成 8 s，回读不一致，看起来“无法应用”。UI 现在自动吸附到最近可编码值并在提示行说明；`ConfigDraftComposer` 与 `fanctl pl set/lock` 直接拒绝非法值并给出最接近值。
+
 ## [Unreleased]
 
 ### Changed

@@ -64,6 +64,28 @@ public static class PowerLimitTests
     }
 
     [Test]
+    public static void Duration_OnlyEncodableValuesPass()
+    {
+        foreach (int seconds in new[] { 1, 2, 4, 8, 16 })
+        {
+            Check.True(PowerLimitRules.IsEncodableSeconds(seconds), seconds + " s 应可编码");
+        }
+
+        foreach (int seconds in new[] { 3, 5, 6, 10, 12, 15 })
+        {
+            Check.True(!PowerLimitRules.IsEncodableSeconds(seconds), seconds + " s 不应可编码");
+        }
+    }
+
+    [Test]
+    public static void Duration_NearestEncodable_SnapsToHardwareValues()
+    {
+        Check.Equal(8, PowerLimitRules.NearestEncodableSeconds(12), "12 s 最近是 8 s");
+        Check.Equal(16, PowerLimitRules.NearestEncodableSeconds(15), "15 s 最近是 16 s");
+        Check.Equal(2, PowerLimitRules.NearestEncodableSeconds(3), "3 s 最近是 2 s");
+    }
+
+    [Test]
     public static void PowerLimitMsr_PreservesUnrelatedBits()
     {
         const ulong marker = 1UL << 63;

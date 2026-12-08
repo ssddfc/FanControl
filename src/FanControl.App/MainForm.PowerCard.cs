@@ -57,7 +57,7 @@ internal sealed partial class MainForm
         actions.Controls.Add(_plRead);
         Label applyHint = new()
         {
-            Text = "改完点顶部「应用全部」",
+            Text = "时间窗只支持 1/2/4/8/16 s；改完点顶部「应用全部」",
             AutoSize = true,
             ForeColor = Color.FromArgb(120, 122, 132),
             Font = new Font("Microsoft YaHei UI", 8.25F),
@@ -100,7 +100,18 @@ internal sealed partial class MainForm
         // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用」。
         _pl1.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
         _pl2.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
-        _plSeconds.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
+        _plSeconds.ValueChanged += (_, _) =>
+        {
+            int seconds = (int)_plSeconds.Value;
+            if (!PowerLimitRules.IsEncodableSeconds(seconds))
+            {
+                // 硬件只能编码 1/2/4/8/16 s；输入其它值时自动取最近值，避免“写了 12 却回读 8”。
+                _plSeconds.Value = PowerLimitRules.NearestEncodableSeconds(seconds);
+                return;
+            }
+
+            MarkDirtyUnlessSyncing();
+        };
         _plLock.CheckedChanged += (_, _) => MarkDirtyUnlessSyncing();
 
         _powerCard.Padding = new Padding(LogicalToDeviceUnits(14));
