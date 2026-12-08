@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using FanControl.Abstractions;
 using FanControl.Domain;
+using FanControl.Drivers.Logging;
 
 namespace FanControl.Drivers.Config;
 
@@ -16,10 +18,16 @@ public sealed record ConfigLoadResult(AppConfig Config, AppError? Warning);
 /// </summary>
 public sealed class JsonConfigStore
 {
+    private static readonly JsonSerializerOptions ReadOptions = new()
+    {
+        TypeInfoResolver = AppConfigJsonContext.Default,
+    };
+
     private static readonly JsonSerializerOptions WriteOptions = new()
     {
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        TypeInfoResolver = AppConfigJsonContext.Default,
     };
 
     private readonly string _path;
@@ -42,9 +50,13 @@ public sealed class JsonConfigStore
 
         try
         {
+            Stopwatch watch = Stopwatch.StartNew();
             string json = File.ReadAllText(_path);
-            AppConfig? config = JsonSerializer.Deserialize<AppConfig>(json);
+            long readMs = watch.ElapsedMilliseconds;
+            AppConfig? config = JsonSerializer.Deserialize<AppConfig>(json, ReadOptions);
+            long parseMs = watch.ElapsedMilliseconds;
             string? invalid = Validate(config);
+            FileLog.Info("config", $"load read={readMs}ms parse={parseMs - readMs}ms validate={watch.ElapsedMilliseconds - parseMs}ms");
             if (invalid is not null)
             {
                 return Fallback(ErrorCodes.Fc1003, "配置内容非法，已回退默认", invalid);

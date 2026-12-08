@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-08
+
+### Changed
+
+- 配置读写改用 System.Text.Json 源生成（AppConfigJsonContext），去掉冷启动反射建元数据。
+- 配置加载新增 load read/parse/validate 分段耗时日志。
+
 ## [0.2.3] - 2026-12-08
 
 ### Changed
