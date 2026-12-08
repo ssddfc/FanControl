@@ -64,6 +64,27 @@ internal sealed partial class MainForm : Form
     {
         base.OnShown(e);
         ApplyBreakpoint(force: true);
+        CenterOnWorkingArea();
+    }
+
+    /// <summary>按当前窗口实际尺寸重新居中；高 DPI 下 StartPosition 会按缩放前的尺寸算，导致窗口偏出屏幕。</summary>
+    private void CenterOnWorkingArea()
+    {
+        Rectangle area = Screen.FromControl(this).WorkingArea;
+        int x = area.Left + ((area.Width - Width) / 2);
+        int y = area.Top + ((area.Height - Height) / 2);
+
+        if (Width > area.Width)
+        {
+            x = area.Left;
+        }
+
+        if (Height > area.Height)
+        {
+            y = area.Top;
+        }
+
+        Location = new Point(x, y);
     }
 
     protected override void OnLoad(EventArgs e)
