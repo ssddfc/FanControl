@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 生产回滚到 0.3.0 任务模式：删除 FanControlEngine 服务，保留 FanControl（登录）与 FanControlBoot（开机）两个任务；uild/rollback.ps1 支持指定版本并重建任务/快捷方式。
+
 ## [0.4.1] - 2026-12-08
 
 ### Changed
