@@ -17,7 +17,7 @@ internal sealed class TrayApp : IDisposable
     private readonly ToolStripMenuItem _autoItem;
     private readonly ToolStripMenuItem _autostartItem;
     private MainForm? _mainForm;
-    private readonly SynchronizationContext? _uiContext = SynchronizationContext.Current;
+    private volatile bool _showRequested;
 
     public TrayApp(RuntimeController runtime, ConfigLoadResult loaded, bool started, bool showUi = false)
     {
@@ -155,16 +155,12 @@ internal sealed class TrayApp : IDisposable
         return SystemIcons.Shield;
     }
 
-    public void ShowFromOtherInstance()
-    {
-        if (_uiContext is not null)
-        {
-            _uiContext.Post(_ => ShowMain(), null);
-            return;
-        }
-
-        ShowMain();
-    }
+    /// <summary>
+    /// 由单实例监听线程调用：只置位，不在本线程创建/显示窗口。
+    /// 该线程没有消息循环，直接 Show() 会得到一个永远不重绘的白窗口；
+    /// 真正的显示交给 UI 线程的每秒定时器（最多延迟 1 秒）。
+    /// </summary>
+    public void ShowFromOtherInstance() => _showRequested = true;
 
     private void ShowMain()
     {
@@ -179,6 +175,12 @@ internal sealed class TrayApp : IDisposable
 
     private void Refresh()
     {
+        if (_showRequested)
+        {
+            _showRequested = false;
+            ShowMain();
+        }
+
         SystemSnapshot snapshot = _runtime.Snapshot;
         string target = snapshot.TargetFan0Rpm is { } t ? $" → {t}" : string.Empty;
         string text = $"{snapshot.State}  {snapshot.CpuCelsius:0}°C  {snapshot.Fan0Rpm} RPM{target}";
