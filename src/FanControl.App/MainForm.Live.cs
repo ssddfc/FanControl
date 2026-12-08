@@ -1,3 +1,5 @@
+using FanControl.Drivers.Logging;
+using System.Text.RegularExpressions;
 using FanControl.Abstractions;
 using FanControl.Engine;
 
@@ -56,6 +58,43 @@ internal sealed partial class MainForm
         }
 
         RefreshPowerLabels();
+    }
+
+    /// <summary>把当天文件日志的末尾读进日志卡，重启后仍能看到历史。</summary>
+    private void LoadLogHistory()
+    {
+        try
+        {
+            string? file = Directory.EnumerateFiles(FileLog.DirectoryName, "fancontrol-*.log")
+                .OrderByDescending(File.GetLastWriteTime)
+                .FirstOrDefault();
+            if (file is null)
+            {
+                return;
+            }
+
+            string[] lines = File.ReadLines(file).TakeLast(80).ToArray();
+            Regex pattern = new(@"^(\d{2}:\d{2}:\d{2})\.\d+\s+\w+\s+\S+\s+(.*)$");
+
+            for (int i = lines.Length - 1; i >= 0; i--)
+            {
+                Match match = pattern.Match(lines[i]);
+                if (!match.Success)
+                {
+                    continue;
+                }
+
+                _logList.Items.Insert(0, $"{match.Groups[1].Value}  {match.Groups[2].Value}");
+                if (_logList.Items.Count >= 200)
+                {
+                    break;
+                }
+            }
+        }
+        catch
+        {
+            // 历史日志失败不影响界面
+        }
     }
 
     private void RefreshPowerLabels()

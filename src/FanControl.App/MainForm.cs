@@ -51,6 +51,7 @@ internal sealed partial class MainForm : Form
         _liveTimer.Start();
 
         LoadProfileIntoEditor(_editingProfile);
+        LoadLogHistory();
         AddLog("界面已加载");
         if (loaded.Warning is not null)
         {
