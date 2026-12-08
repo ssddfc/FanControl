@@ -155,7 +155,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "New-Service failed with exit code $LASTEXITCODE"
 }
 & sc.exe description $serviceName 'FanControl boot-time headless engine (session 0)' | Out-Null
-& sc.exe config $serviceName depend= 'PawnIO/inpoutx64' | Out-Null
 
 Write-Host ''
 Write-Host "Installed : $installedExe"
