@@ -9,6 +9,7 @@
 | 单元 | 温度换算、RPM、限幅、`Result` 语义、模块嵌入 | 否 | `.\build\verify.ps1` |
 | 状态机 | 方案编辑、PL 看门狗（失败/漂移/停止条件）、配置往返与回退 | 否 | `.\build\verify.ps1` |
 | UI 冒烟 | STA 线程构造主窗口（两种断点）与方案管理对话框，只验证布局不抛异常 | 否 | `.\build\verify.ps1` |
+| UI 快照 | 渲染主窗口（560/900/1120）与方案管理框为 PNG，附控件边界清单 | 否 | 见 §3.1 |
 | 契约 | 同一组用例跑模拟后端与真实后端 | 部分 | `--hardware` |
 | 硬件冒烟 | 读 MSR、读 EC 端口、写后回读 | 是 | `tools\run-probe.cmd` |
 | 手工验收 | 见 §4 清单 | 是 | 人工 |
@@ -31,6 +32,16 @@
 - 断言失败信息必须能独立看懂：带上期望值、实际值、关键输入。
 - 硬件用例必须标 `[Test(RequiresHardware = true)]`，默认路径不得碰硬件。
 - 改行为 = 改测试 + 改 `CHANGELOG.md`。
+
+### 3.1 UI 快照（不碰硬件）
+
+```powershell
+$env:FC_UI_SNAPSHOT="artifacts\ui-review"
+.\build\verify.ps1
+```
+
+输出 `01-narrow-curve.png` … `06-profile-manager.png` 及同名 `.bounds.txt`（form client、滚动条状态、每个控件的 Bounds/Text）。
+默认未设置环境变量时该用例直接返回，不产生文件。检查点：表头 31px 且控件与标题垂直居中、PL 数值框不越列、锁定开关独占一行、窄屏无横向溢出、温度墙标签不压工作点。快照只能验证 96 DPI 的布局，150% 缩放仍需人工目测。
 
 ## 4. 硬件验收清单（每次涉及写入的版本）
 

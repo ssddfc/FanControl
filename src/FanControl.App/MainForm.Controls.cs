@@ -14,6 +14,7 @@ internal sealed partial class MainForm
     private readonly Label _statusText = new();
 
     private readonly CardPanel _curveCard = new();
+    private readonly Label _curveTitle = new();
     private readonly CurveEditor _editor = new();
     private readonly Panel _fixedPanel = new();
     private readonly NumericUpDown _fixedRpm = new();
@@ -48,11 +49,18 @@ internal sealed partial class MainForm
         }
     }
 
-    private Label CardTitle(string text) => new()
+    private Label CardTitle(string text)
     {
-        Text = text,
-        Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold),
-        AutoSize = true,
-        ForeColor = Color.FromArgb(30, 32, 38),
-    };
+        Label label = new();
+        StyleCardTitle(label, text);
+        return label;
+    }
+
+    private void StyleCardTitle(Label label, string text)
+    {
+        label.Text = text;
+        label.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
+        label.AutoSize = true;
+        label.ForeColor = Color.FromArgb(30, 32, 38);
+    }
 }

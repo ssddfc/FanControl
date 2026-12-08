@@ -9,36 +9,33 @@ internal sealed partial class MainForm
 {
     private void BuildPowerCard()
     {
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4 };
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 6 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(26)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(48)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(32)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(20)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(24)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         Label title = CardTitle("PL 功耗墙");
         layout.Controls.Add(title, 0, 0);
         layout.SetColumnSpan(title, 3);
 
-        _pl1.Minimum = 2;
-        _pl1.Maximum = 38;
-        _pl1.DecimalPlaces = 1;
-        _pl1.Increment = 0.5m;
-        _pl1.Value = 30;
-        _pl2.Minimum = 5;
-        _pl2.Maximum = 50;
-        _pl2.DecimalPlaces = 1;
-        _pl2.Increment = 0.5m;
-        _pl2.Value = 38;
-        _plSeconds.Minimum = 1;
-        _plSeconds.Maximum = 16;
-        _plSeconds.Value = 8;
+        // 数值框不用 Dock=Fill：列宽变窄时 NumericUpDown 不会缩到首选宽度以下，
+        // 会溢出到下一列（宽屏左栏 36% 实测重叠）。固定宽度 + 左对齐最稳。
+        ConfigurePowerInput(_pl1, 2, 38, 30, 0.5m, 1);
+        ConfigurePowerInput(_pl2, 5, 50, 38, 0.5m, 1);
+        ConfigurePowerInput(_plSeconds, 1, 16, 8, 1m, 0);
 
-        layout.Controls.Add(FieldPanel("PL1 (W)", _pl1), 0, 1);
-        layout.Controls.Add(FieldPanel("PL2 (W)", _pl2), 1, 1);
-        layout.Controls.Add(FieldPanel("时间窗 (s)", _plSeconds), 2, 1);
+        layout.Controls.Add(FieldLabel("PL1 (W)"), 0, 1);
+        layout.Controls.Add(FieldLabel("PL2 (W)"), 1, 1);
+        layout.Controls.Add(FieldLabel("时间窗 (s)"), 2, 1);
+        layout.Controls.Add(_pl1, 0, 2);
+        layout.Controls.Add(_pl2, 1, 2);
+        layout.Controls.Add(_plSeconds, 2, 2);
 
         _plRead.Text = "读取";
         _plRead.Width = LogicalToDeviceUnits(64);
@@ -52,7 +49,8 @@ internal sealed partial class MainForm
 
         _plLock.Text = "锁定并监视漂移（每 10 s）";
         _plLock.AutoSize = true;
-        _plLock.Margin = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(5), 0, 0);
+        _plLock.Anchor = AnchorStyles.Left;
+        _plLock.Margin = new Padding(LogicalToDeviceUnits(3), 0, 0, 0);
 
         FlowLayoutPanel actions = new()
         {
@@ -62,13 +60,15 @@ internal sealed partial class MainForm
         };
         actions.Controls.Add(_plRead);
         actions.Controls.Add(_plApply);
-        actions.Controls.Add(_plLock);
-        layout.Controls.Add(actions, 0, 2);
+        layout.Controls.Add(actions, 0, 3);
         layout.SetColumnSpan(actions, 3);
+        layout.Controls.Add(_plLock, 0, 4);
+        layout.SetColumnSpan(_plLock, 3);
 
         _plCurrent.AutoSize = true;
         _plCurrent.Text = "当前：未读取";
         _plState.AutoSize = true;
+        _plState.Visible = false;
         _plState.ForeColor = Color.FromArgb(120, 122, 132);
         _plWatchdog.AutoSize = false;
         _plWatchdog.Dock = DockStyle.Top;
@@ -85,7 +85,7 @@ internal sealed partial class MainForm
         info.Controls.Add(_plCurrent, 0, 0);
         info.Controls.Add(_plState, 0, 1);
         info.Controls.Add(_plWatchdog, 0, 2);
-        layout.Controls.Add(info, 0, 3);
+        layout.Controls.Add(info, 0, 5);
         layout.SetColumnSpan(info, 3);
 
         _pl1.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl1Watts, 2, 38);
@@ -97,34 +97,32 @@ internal sealed partial class MainForm
         _powerCard.Controls.Add(layout);
     }
 
-    /// <summary>标签在上、输入框在下；用两行 TableLayoutPanel 固定顺序，避免 Dock 顺序导致的错位。</summary>
-    private TableLayoutPanel FieldPanel(string caption, NumericUpDown input)
+    private void ConfigurePowerInput(
+        NumericUpDown input,
+        int minimum,
+        int maximum,
+        int value,
+        decimal increment,
+        int decimalPlaces)
     {
-        TableLayoutPanel panel = new()
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0),
-        };
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(18)));
-        panel.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(28)));
-
-        Label label = new()
-        {
-            Text = caption,
-            AutoSize = false,
-            Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Color.FromArgb(110, 112, 122),
-            Font = new Font("Microsoft YaHei UI", 8.25F),
-        };
-        input.Dock = DockStyle.Fill;
-
-        panel.Controls.Add(label, 0, 0);
-        panel.Controls.Add(input, 0, 1);
-        return panel;
+        input.Minimum = minimum;
+        input.Maximum = maximum;
+        input.Value = value;
+        input.Increment = increment;
+        input.DecimalPlaces = decimalPlaces;
+        input.Width = LogicalToDeviceUnits(96);
+        input.Anchor = AnchorStyles.Left;
+        input.Margin = new Padding(LogicalToDeviceUnits(3), 0, 0, 0);
     }
+
+    private Label FieldLabel(string text) => new()
+    {
+        Text = text,
+        AutoSize = true,
+        ForeColor = Color.FromArgb(110, 112, 122),
+        Font = new Font("Microsoft YaHei UI", 8.25F),
+        Margin = new Padding(LogicalToDeviceUnits(3), LogicalToDeviceUnits(2), 0, 0),
+    };
 
     private void ReadPowerLimits() => RunPower(
         "读取 PL",

@@ -19,7 +19,8 @@ internal sealed partial class MainForm
         _enableCheck.CheckedChanged += (_, _) => ToggleEnableView(_enableCheck.Checked);
 
         _profiles.DropDownStyle = ComboBoxStyle.DropDownList;
-        _profiles.Width = LogicalToDeviceUnits(170);
+        _profiles.Width = LogicalToDeviceUnits(200);
+        _profiles.DropDownWidth = LogicalToDeviceUnits(260);
         _profiles.Anchor = AnchorStyles.Right;
         _profiles.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
         _profiles.SelectedIndexChanged += (_, _) => OnProfileSelected();
@@ -45,7 +46,6 @@ internal sealed partial class MainForm
 
         _header.Controls.Add(_title, 0, 0);
         _header.Controls.Add(_enableCheck, 1, 0);
-        _header.Controls.Add(new Panel { Dock = DockStyle.Fill }, 2, 0);
         _header.Controls.Add(_profiles, 3, 0);
         _header.Controls.Add(_manageButton, 4, 0);
 
@@ -95,7 +95,7 @@ internal sealed partial class MainForm
 
     private static string ProfileLabel(FanProfileConfig profile) =>
         profile.Kind == ProfileKinds.Fixed
-            ? $"{profile.Name} · 固定 {profile.FixedRpm} RPM"
+            ? $"{profile.Name} · 固定 {profile.FixedRpm}"
             : profile.Name;
 
     private void ToggleEnableView(bool enabled)

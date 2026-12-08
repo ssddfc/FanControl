@@ -29,6 +29,7 @@ internal sealed partial class ProfileManagerForm : Form
 
         Text = "方案管理";
         Font = new Font("Microsoft YaHei UI", 9F);
+        BackColor = Color.FromArgb(244, 245, 247);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(660, 460);
         MinimumSize = new Size(540, 400);

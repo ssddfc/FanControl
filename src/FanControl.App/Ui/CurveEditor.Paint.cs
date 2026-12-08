@@ -92,8 +92,10 @@ internal sealed partial class CurveEditor
     {
         float x = XOf(TempWall);
         g.DrawLine(_wallPen, x, PlotRect.Top, x, PlotRect.Bottom);
+
+        // 标签放在图底部：曲线通常贴着顶部（85–100°C 接近峰值），放上面会压住工作点。
         TextRenderer.DrawText(g, "温度墙 90°C", _axisFont,
-            new Point((int)x - LogicalToDeviceUnits(34), (int)PlotRect.Top + LogicalToDeviceUnits(2)),
+            new Point((int)x - LogicalToDeviceUnits(34), (int)PlotRect.Bottom - LogicalToDeviceUnits(18)),
             Color.FromArgb(190, 90, 60));
     }
 

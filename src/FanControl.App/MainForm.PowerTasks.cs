@@ -14,6 +14,7 @@ internal sealed partial class MainForm
         _powerBusy = true;
         SetPowerEnabled(false);
         _plState.Text = name + "…";
+        _plState.Visible = true;
 
         Task.Run(() =>
         {

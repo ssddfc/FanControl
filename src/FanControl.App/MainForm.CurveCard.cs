@@ -15,7 +15,8 @@ internal sealed partial class MainForm
         TableLayoutPanel head = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
         head.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         head.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(20)));
-        head.Controls.Add(CardTitle("风扇曲线"), 0, 0);
+        StyleCardTitle(_curveTitle, "风扇曲线");
+        head.Controls.Add(_curveTitle, 0, 0);
         _curveHint.Text = string.Empty;
         _curveHint.AutoSize = false;
         _curveHint.Dock = DockStyle.Fill;
@@ -153,6 +154,7 @@ internal sealed partial class MainForm
             _syncingProfile = false;
         }
 
+        _curveTitle.Text = fixedKind ? "固定转速" : "风扇曲线";
         _curveHint.Text = fixedKind
             ? "固定转速方案：不随温度变化，仍受限幅与安全策略保护"
             : "点击添加 · 拖动调整 · 右键删除 · 悬停看坐标 · 虚线 = 90°C 温度墙";

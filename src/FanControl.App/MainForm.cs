@@ -70,12 +70,8 @@ internal sealed partial class MainForm : Form
         base.OnResize(e);
         if (IsHandleCreated)
         {
-            if (_wide == false)
-            {
-                _root.Width = ClientSize.Width - (VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0);
-            }
-
             ApplyBreakpoint(force: false);
+            UpdateNarrowWidth();
         }
     }
 
@@ -129,9 +125,9 @@ internal sealed partial class MainForm : Form
         _leftStack.ColumnCount = 1;
         _leftStack.RowCount = 3;
         _leftStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 32));
-        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 34));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(200)));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(210)));
+        _leftStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         _narrowBody.Dock = DockStyle.Fill;
         _narrowBody.ColumnCount = 1;
@@ -195,6 +191,8 @@ internal sealed partial class MainForm : Form
             AutoScroll = false;
             _root.Dock = DockStyle.Fill;
             _root.AutoSize = false;
+            _root.MinimumSize = Size.Empty;
+            _root.MaximumSize = Size.Empty;
             _root.RowStyles[1] = new RowStyle(SizeType.Percent, 100);
             _content.Dock = DockStyle.Fill;
             _content.AutoSize = false;
@@ -216,11 +214,49 @@ internal sealed partial class MainForm : Form
             _content.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             _statusCard.MinimumSize = new Size(0, LogicalToDeviceUnits(180));
             _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(300));
-            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(250));
+            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(210));
             _logCard.MinimumSize = new Size(0, LogicalToDeviceUnits(150));
         }
 
+        SetPowerFieldWidth(wide);
         ResumeLayout(true);
         PerformLayout();
+
+        if (!wide)
+        {
+            UpdateNarrowWidth();
+        }
+    }
+
+    /// <summary>
+    /// 窄屏下把根容器宽度钉在可视宽度（AutoSize 只负责高度），
+    /// 否则内容的首选宽度会让根容器宽于窗口，出现横向滚动/右侧裁切。
+    /// </summary>
+    private void UpdateNarrowWidth()
+    {
+        if (_wide != false)
+        {
+            return;
+        }
+
+        int scrollbar = SystemInformation.VerticalScrollBarWidth;
+        int width = Math.Max(LogicalToDeviceUnits(320), ClientSize.Width - scrollbar);
+        Size fixedWidth = new(width, 0);
+        if (_root.MinimumSize != fixedWidth)
+        {
+            SuspendLayout();
+            _root.MinimumSize = fixedWidth;
+            _root.MaximumSize = fixedWidth;
+            ResumeLayout(true);
+            PerformLayout();
+        }
+    }
+
+    private void SetPowerFieldWidth(bool wide)
+    {
+        int width = LogicalToDeviceUnits(wide ? 96 : 140);
+        _pl1.Width = width;
+        _pl2.Width = width;
+        _plSeconds.Width = width;
     }
 }

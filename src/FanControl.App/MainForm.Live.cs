@@ -50,6 +50,7 @@ internal sealed partial class MainForm
         PowerLimitWatchdogStatus pl = _runtime.PowerLimitStatus;
         string when = pl.CheckedAt is { } at ? at.ToString("HH:mm:ss") : "-";
 
+        _plState.Visible = _plState.Text.Length > 0;
         _plWatchdog.Text = pl.Enabled
             ? $"看门狗：每 10 s 检查 · 重写 {pl.RewriteCount} 次 · 漂移 {pl.DriftCount} 次 · " +
               $"最近 {when} · {pl.Message ?? "等待首次检查"}"

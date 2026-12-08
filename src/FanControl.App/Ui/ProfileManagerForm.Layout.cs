@@ -13,6 +13,7 @@ internal sealed partial class ProfileManagerForm
             ColumnCount = 1,
             RowCount = 4,
             Padding = new Padding(Logical(14)),
+            BackColor = Color.FromArgb(244, 245, 247),
         };
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, Logical(94)));
@@ -34,7 +35,13 @@ internal sealed partial class ProfileManagerForm
 
     private Control BuildListArea()
     {
-        TableLayoutPanel area = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        TableLayoutPanel area = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            BackColor = Color.FromArgb(244, 245, 247),
+        };
         area.RowStyles.Add(new RowStyle(SizeType.Absolute, Logical(22)));
         area.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -66,7 +73,13 @@ internal sealed partial class ProfileManagerForm
 
     private Control BuildEditor()
     {
-        TableLayoutPanel editor = new() { Dock = DockStyle.Fill, ColumnCount = 6, RowCount = 2 };
+        TableLayoutPanel editor = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 6,
+            RowCount = 2,
+            BackColor = Color.FromArgb(244, 245, 247),
+        };
         editor.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         editor.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -127,6 +140,7 @@ internal sealed partial class ProfileManagerForm
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
+            BackColor = Color.FromArgb(244, 245, 247),
         };
 
         Button add = MakeButton("新建", AddProfile);
