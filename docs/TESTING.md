@@ -55,3 +55,5 @@ $env:FC_UI_SNAPSHOT="artifacts\ui-review"
 | 6 | 拔驱动后启动 | 提示不可用，不崩溃、不写 |
 | 7 | 休眠唤醒 | 重新握手成功，控制恢复 |
 | 8 | 强杀进程再启动 | 启动先恢复自动 |
+
+> 2026-12-08 已验证：PawnIO 2.2.0（服务 Running）下 `fanctl doctor` → CPU 54 °C / 2255 / 2202 RPM / EC 0x03，`fanctl pl show` → PL1 38 W / PL2 45 W / 8 s；主窗口「读取」同值。写入 PL、锁定看门狗与第 3–8 项仍未验收。
