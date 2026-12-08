@@ -1,7 +1,7 @@
 # STATUS
 
 更新时间：2026-12-08 21:20
-阶段：**v0.2.4 启动优化收尾；App 内部 ~1.8 s，整机 ~22 s，剩余为 Windows 登录 + Defender 扫描**
+阶段：**v0.3.0 开机无界面引擎已安装；SYSTEM→GUI 热交接 251 ms 验证通过，待重启实测开机接管**
 
 ## 已完成
 
@@ -23,7 +23,7 @@
 - **P0 稳定性（上一轮）**：激活方案写回 `config.json`、休眠唤醒重放、全局异常兜底、按天文件日志（14 天清理）。
 - **单实例**：重复启动通过 `Local\FanControl.Show` 命名事件唤起已运行主窗口并退出；唤起动作只置位，由 UI 线程定时器显示（监听线程无消息循环，直接显示会得到白窗口）。
 - **高 DPI**：初始窗口按 `DeviceDpi` 放大、`OnShown` 按 WorkingArea 重新居中；本机 200% 下窗口 993×715 逻辑像素、两栏布局正常。
-- **启动优化（v0.2.4 冷启动实测）**：21:37:28 开机 → 21:37:44 任务触发（16 s 登录）→ Main 21:37:47.9（进程加载 3.9 s）→ 配置 `read=3/parse=136/validate=32 ms` 但入口到读完仍有 ~1.2 s 未计时（疑似 `File.Exists`/Defender）→ 引擎 0.1 s → 首次下发 bootMs=21.9 s。\n- **启动优化（v0.2.2）**：驱动并行打开 + ReadyToRun + 任务优先级 0；停服务冷启动实测 `phase open=237 ms / engine=2 ms`，Main→首次下发 0.6 s（优化前 4.5–5.8 s）。`fancontrol-*.log` 新增 `phase open/engine` 计时。\n- **登录触发（2026-12-08 21:22 重启验证）**：系统 21:22:11 启动 → 任务 21:22:27 触发（15 s，Last Result=267009 运行中）→ `startup.log` Main bootMs=19.7 s / 引擎 4.5 s / 托盘 5.9 s → `首次下发目标 6265 RPM` 于 bootMs=24.5 s（冷启动 CPU 热，quiet 曲线在 90°C 附近触顶，属预期）。\n- **开机自启任务**：ONLOGON / Highest / 用户 aaaa，XML 注册（`Command` 不带引号、`Arguments=--tray`），指向 `C:\Program Files\FanControl\0.2.1\FanControl.exe`；允许电池启动、拔电不停止、`ExecutionTimeLimit=PT0S`、`StartWhenAvailable=true`、`Priority=4`。**18:10 首次登录未拉起（Last Result=-1、无 --tray 日志）**；改为 XML 注册后 `schtasks /Run` 验证成功：Last Result=267009、`startupMs=2`、引擎 90 ms、首次下发 1400 RPM。登录触发仍待重启复核。
+- **开机无界面引擎（v0.3.0）**：`FanControlBoot`（ONSTART / SYSTEM）在登录前启动无界面引擎并接管风扇；GUI 登录后写 `%ProgramData%\\FanControl\\engine.stop`，开机引擎恢复自动并退出（锁文件释放），GUI 再启动自己的引擎。热测：开机引擎首次下发 1733 RPM，交接 251 ms，随后 GUI 引擎 OK，全程仅一个进程写 EC。开机引擎日志在 `%ProgramData%\\FanControl\\logs`。\n- **启动优化（v0.2.4 冷启动实测）**：21:37:28 开机 → 21:37:44 任务触发（16 s 登录）→ Main 21:37:47.9（进程加载 3.9 s）→ 配置 `read=3/parse=136/validate=32 ms` 但入口到读完仍有 ~1.2 s 未计时（疑似 `File.Exists`/Defender）→ 引擎 0.1 s → 首次下发 bootMs=21.9 s。\n- **启动优化（v0.2.2）**：驱动并行打开 + ReadyToRun + 任务优先级 0；停服务冷启动实测 `phase open=237 ms / engine=2 ms`，Main→首次下发 0.6 s（优化前 4.5–5.8 s）。`fancontrol-*.log` 新增 `phase open/engine` 计时。\n- **登录触发（2026-12-08 21:22 重启验证）**：系统 21:22:11 启动 → 任务 21:22:27 触发（15 s，Last Result=267009 运行中）→ `startup.log` Main bootMs=19.7 s / 引擎 4.5 s / 托盘 5.9 s → `首次下发目标 6265 RPM` 于 bootMs=24.5 s（冷启动 CPU 热，quiet 曲线在 90°C 附近触顶，属预期）。\n- **开机自启任务**：ONLOGON / Highest / 用户 aaaa，XML 注册（`Command` 不带引号、`Arguments=--tray`），指向 `C:\Program Files\FanControl\0.2.1\FanControl.exe`；允许电池启动、拔电不停止、`ExecutionTimeLimit=PT0S`、`StartWhenAvailable=true`、`Priority=4`。**18:10 首次登录未拉起（Last Result=-1、无 --tray 日志）**；改为 XML 注册后 `schtasks /Run` 验证成功：Last Result=267009、`startupMs=2`、引擎 90 ms、首次下发 1400 RPM。登录触发仍待重启复核。
 - **质量**：构建 0 警告 0 错误；**99 PASS / 0 FAIL / 3 SKIP**；架构测试守住分层与错误码；UI 冒烟（两种断点构造主窗口与方案管理框）、UI 应用行为（草稿同时包含曲线+PL、撤销恢复）与 UI 快照（560/900/1120 + 固定转速 + 脏状态 + 方案管理框）；全仓库单文件 ≤300 行。
 - **UI 排版（本轮修正）**：表头高度 100→31（空 spacer 撑高）、PL 字段与输入框不再重叠、锁定开关独占一行（900px 宽不再被裁）、曲线卡标题随类型切换、温度墙标签移到底部、窄屏根容器宽度钳制、方案管理对话框统一配色。
 
