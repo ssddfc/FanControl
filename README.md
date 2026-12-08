@@ -3,8 +3,18 @@
 MECHREVO 星耀14（P916F-PTL，Intel PTL）的**风扇调速 + PL 功耗墙**工具。
 驱动层使用 **PawnIO**（签名驱动 + 官方签名模块），不再使用 WinRing0。
 
+![主界面](docs/images/main-window.png)
+
+**功能**：曲线 / 固定转速闭环、PL1/PL2/时间窗读写与漂移看门狗、方案管理、托盘常驻、状态窗口、开机接管、配置持久化、运行日志。
+
+| 普通用户 | 开发者 |
+|---|---|
+| 下载 `FanControl-Setup-<version>.exe` 双击安装 | `.\build\verify.ps1`（构建 + 测试） |
+| 卸载走「设置 → 应用」 | `.\build\make-setup.ps1`（打包安装器） |
+
 - 当前进度与阻塞：见 [STATUS.md](STATUS.md)
 - 开发约定与不变量：见 [AGENTS.md](AGENTS.md)
+- 架构 / 决策 / 踩坑：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/PITFALLS.md](docs/PITFALLS.md)
 
 ## 快速开始
 
@@ -78,3 +88,7 @@ fanctl pl unlock --yes                                  # 解除锁定（PL 当�
 ```
 
 锁定后托盘程序每 10 s 检查 MSR 0x610，漂移超过 0.5 W 自动重写；连续 3 次读写失败或连续 5 次被固件改回会停止并写 S1 日志（见 `docs/SAFETY.md §5`）。CLI 本身不常驻，看门狗只在托盘程序中运行。
+
+## 许可证
+
+原创代码采用 [MIT](LICENSE)。仓库内的 PawnIO 模块二进制为 LGPL-2.1-or-later，详见 [THIRD-PARTY.md](THIRD-PARTY.md)。
