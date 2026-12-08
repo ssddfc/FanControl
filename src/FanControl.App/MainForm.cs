@@ -21,6 +21,7 @@ internal sealed partial class MainForm : Form
     private readonly TableLayoutPanel _leftStack = new();
     private readonly Panel _content = new();
     private bool? _wide;
+    private bool _initialSizingDone;
 
     public MainForm(RuntimeController runtime, ConfigLoadResult loaded)
     {
@@ -63,6 +64,39 @@ internal sealed partial class MainForm : Form
     {
         base.OnShown(e);
         ApplyBreakpoint(force: true);
+    }
+
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        ApplyInitialDpiSize();
+    }
+
+    /// <summary>
+    /// 窗口初始尺寸按当前 DPI 放大：代码里的 980×680 是 96 DPI 的逻辑尺寸，
+    /// 而控件的边距/字号都走 LogicalToDeviceUnits。200% 屏幕上若直接给 980×680 设备像素，
+    /// 窗口只有 490×340 逻辑像素，表头会挤爆、卡片只剩一列。
+    /// </summary>
+    private void ApplyInitialDpiSize()
+    {
+        if (_initialSizingDone)
+        {
+            return;
+        }
+
+        _initialSizingDone = true;
+        float scale = DeviceDpi / 96f;
+        if (Math.Abs(scale - 1f) < 0.01f)
+        {
+            return;
+        }
+
+        ClientSize = new Size(
+            (int)Math.Round(980 * scale),
+            (int)Math.Round(680 * scale));
+        MinimumSize = new Size(
+            LogicalToDeviceUnits(560),
+            LogicalToDeviceUnits(480));
     }
 
     protected override void OnResize(EventArgs e)
