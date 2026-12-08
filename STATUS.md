@@ -5,7 +5,8 @@
 
 ## 已完成
 
-- **安装版（本机）**：`artifacts\publish\0.1.0` 已更新为 commit `4aba6d9`（ProductVersion `0.1.0+4aba6d9…`，含统一应用/模式切换），桌面快捷方式路径不变；更新前备份在 `artifacts\publish\0.1.0-backup-*`。200% DPI 真机启动、主窗口与实时数据验收通过。
+- **安装版（本机）**：`artifacts\publish\0.1.0` 已更新为 commit `b633935`（ProductVersion `0.1.0+b633935…`，含统一应用/模式切换/开机时序日志），桌面快捷方式路径不变；更新前备份在 `artifacts\publish\0.1.0-backup-*`。200% DPI 真机启动、主窗口与实时数据验收通过。
+- **开机接管验收准备（2026-12-08 14:06）**：计划任务 `FanControl` 为 ONLOGON / Highest / 用户 aaaa，指向安装版 exe `--tray`；已改为允许电池启动、拔电不停止、`ExecutionTimeLimit=PT0S`、`StartWhenAvailable=true`、`Priority=4`。当前配置 `ActiveProfile=quiet`、PL 12/20 未锁定——开机只接管风扇曲线，不写 PL。预期证据：`startup.log` 三行带 `bootMs/startupMs`，`fancontrol-*.log` 的 `首次下发目标 ... bootMs=`。
 - **PawnIO（本机已安装，无需重装）**：2.2.0，服务 `PawnIO` Running，驱动来自 DriverStore，安装包签名有效（namazso）。管理员 `fanctl pl show` 读到 **PL1 38 W / PL2 45 W / 8 s**；`fanctl doctor` 读到 **CPU 54 °C / 风扇 2255 / 2202 RPM / EC 0x03**；主窗口「读取」显示同值。
 - **统一应用（本轮行为）**：顶部「应用全部」一次提交当前方案（曲线/固定转速）+ PL；`ConfigDraftComposer` 先整单校验，再保存并后台写 PL、按需重启/启动风扇控制。曲线卡与 PL 卡各自的「应用」已删除；PL「读取」只填草稿。
 - **模式切换**：运行中切换方案下拉立即后台 `StartProfile`；未启用时只把选择写回配置。有草稿时切换/打开方案管理会先确认丢弃。
