@@ -131,6 +131,17 @@ internal sealed partial class MainForm : Form
         }
     }
 
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+
+        // 切换显示器/缩放后，卡片最小高度与断点都按新 DPI 重算。
+        ApplyBreakpoint(force: true);
+        PerformLayout();
+        _editor.Invalidate();
+        AddLog($"DPI 变化：{e.DeviceDpiOld} → {e.DeviceDpiNew}");
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (e.CloseReason == CloseReason.UserClosing)
