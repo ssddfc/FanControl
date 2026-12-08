@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using FanControl.Abstractions;
 using FanControl.App;
@@ -6,13 +7,19 @@ using FanControl.Drivers.Logging;
 
 internal static class Program
 {
+    private static readonly Stopwatch StartupWatch = new();
     private static RuntimeController? runtimeHolder;
     private static EventWaitHandle? showSignal;
 
     [STAThread]
     private static int Main(string[] args)
     {
-        Log($"Main 进入 args=[{string.Join(' ', args)}] pid={Environment.ProcessId}");
+        StartupWatch.Restart();
+        long bootMs = Environment.TickCount64;
+        DateTime bootTime = DateTime.Now.AddMilliseconds(-bootMs);
+        Log(
+            $"Main 进入 args=[{string.Join(' ', args)}] pid={Environment.ProcessId} " +
+            $"bootMs={bootMs} boot≈{bootTime:HH:mm:ss} startupMs={StartupWatch.ElapsedMilliseconds}");
 
         Mutex? mutex = null;
         bool created = true;
@@ -102,7 +109,9 @@ internal static class Program
             }
         };
         bool started = runtime.StartProfile(loaded.Config.ActiveProfile);
-        Log($"引擎启动 {(started ? "OK" : runtime.Status)}");
+        Log(
+            $"引擎启动 {(started ? "OK" : runtime.Status)} bootMs={Environment.TickCount64} " +
+            $"startupMs={StartupWatch.ElapsedMilliseconds}");
 
         if (loaded.Config.PowerLimit.Locked)
         {
@@ -134,7 +143,9 @@ internal static class Program
             };
             watcher.Start();
 
-            Log("托盘已创建，进入消息循环");
+            Log(
+                $"托盘已创建，进入消息循环 bootMs={Environment.TickCount64} " +
+                $"startupMs={StartupWatch.ElapsedMilliseconds}");
             Application.Run();
             Log("消息循环退出");
         }

@@ -32,6 +32,7 @@ public sealed class ControlEngine : IControlEngine
     private double? _smoothedCelsius;
     private int _lastAppliedFan0 = -1;
     private int _lastAppliedFan1 = -1;
+    private bool _firstTargetLogged;
     private bool _controlEngaged;
     private DateTimeOffset _lastTick = DateTimeOffset.MinValue;
     private SystemSnapshot _snapshot;
@@ -184,6 +185,16 @@ public sealed class ControlEngine : IControlEngine
                     _lastAppliedFan0 = next0;
                     _lastAppliedFan1 = next1;
                     _controlEngaged = true;
+
+                    if (!_firstTargetLogged)
+                    {
+                        _firstTargetLogged = true;
+                        _log.Write(
+                            LogLevel.Info,
+                            "control",
+                            $"首次下发目标 风扇0={next0} 风扇1={next1} RPM " +
+                            $"bootMs={Environment.TickCount64}");
+                    }
                 }
                 else
                 {
