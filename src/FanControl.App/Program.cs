@@ -22,6 +22,12 @@ internal static class Program
             $"Main 进入 args=[{string.Join(' ', args)}] pid={Environment.ProcessId} " +
             $"bootMs={bootMs} boot≈{bootTime:HH:mm:ss} startupMs={StartupWatch.ElapsedMilliseconds}");
 
+        // Windows 服务模式：由 SCM 在开机早期启动，必须在互斥体/WinForms 之前分流。
+        if (args.Contains("--service"))
+        {
+            return ServiceHost.Run(args);
+        }
+
         Mutex? mutex = null;
         bool created = true;
 

@@ -140,6 +140,21 @@ if ($LASTEXITCODE -ne 0) {
 }
 Remove-Item $bootXmlPath -Force
 
+Write-Host 'Configuring boot engine service ...'
+$serviceName = 'FanControlEngine'
+$serviceBinPath = '"' + $installedExe + '" --service --config "' + $userConfig + '" --log-dir "' + (Join-Path $dataDir 'logs') + '" --engine-lock "' + (Join-Path $dataDir 'engine.lock') + '" --engine-stop "' + (Join-Path $dataDir 'engine.stop') + '"'
+$existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+if ($existingService) {
+    & sc.exe config $serviceName binPath= $serviceBinPath start= auto obj= LocalSystem | Out-Null
+}
+else {
+    & sc.exe create $serviceName binPath= $serviceBinPath start= auto obj= LocalSystem DisplayName= 'FanControl Engine' | Out-Null
+}
+if ($LASTEXITCODE -ne 0) {
+    throw "sc.exe create/config failed with exit code $LASTEXITCODE"
+}
+& sc.exe description $serviceName 'FanControl boot-time headless engine (session 0)' | Out-Null
+
 Write-Host ''
 Write-Host "Installed : $installedExe"
 Write-Host "Task      : schtasks /Query /TN FanControl"

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Windows 服务 FanControlEngine（自动启动、LocalSystem）：由 SCM 在开机早期启动无界面引擎，绕过 Task Scheduler 的 ONSTART 延迟；ONSTART 任务 FanControlBoot 保留为兜底（服务失败时 14 s 后接管）。
+- uild/rollback.ps1：停止并删除服务，回到纯 ONSTART 任务模式。
+
+### Changed
+
+- 抽出 HeadlessEngine，开机任务与服务共用接管/交接逻辑。
+- 服务在 GUI 交接后保持运行但空闲，不再持有引擎锁。
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
