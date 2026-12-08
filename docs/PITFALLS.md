@@ -107,3 +107,12 @@
   1. 移除 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\StarCenter.Next` 自启并退出进程（原值备份 `artifacts\update\starcenter-run-backup.txt`，需要时手动启动控制中心）；
   2. `EcController.Exchange` 遇到 OBF 先消费一次并重新确认空闲，再发命令（容忍偶发第三方读取）。
 - **证据**：2026-12-08 停掉 StarCenter 后 80+ 秒无 EC 错误；此前 18:13–18:16 每 10–20 秒一次降级/安全模式。
+## P-15 · S2 · 时间窗只能编码 1/2/4/8/16 秒
+
+- **症状**：把 PL 时间窗改成 12 s 并点「应用全部」，PL 卡片回读变成 8 s，看起来“改了不生效”。
+- **根因**：MSR 0x610 的时间窗是 2^n/1024 编码，硬件只能表示 **1/2/4/8/16 s**；UI 允许 1–16 任意整数，写入时 `NearestEncodableSeconds` 把 12 取成 8，回读与设定不一致。
+- **做法**：
+  1. `PowerLimitRules.IsEncodableSeconds` 暴露可编码集合；
+  2. UI 输入非可编码值时自动吸附到最近值，并在 PL 卡提示“只支持 1/2/4/8/16 s”；
+  3. `ConfigDraftComposer` 与 `fanctl pl set/lock` 直接拒绝，并提示最接近值；新增 2 条测试。
+- **证据**：2026-12-08 配置为 12 s、锁定日志打印 12 s、硬件回读 8 s；0.3.1 修复后 `fanctl pl set --pl-seconds 12` 退出 64 并提示“最接近的是 8 s”。
