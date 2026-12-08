@@ -29,6 +29,7 @@ internal sealed partial class MainForm
 
         _logList.Dock = DockStyle.Fill;
         _logList.BorderStyle = BorderStyle.None;
+        _logList.HorizontalScrollbar = true;
         _logList.Font = new Font("Consolas", 8.5F);
         _logList.IntegralHeight = false;
         layout.Controls.Add(_logList, 0, 1);

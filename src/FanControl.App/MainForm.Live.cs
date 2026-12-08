@@ -74,17 +74,23 @@ internal sealed partial class MainForm
             }
 
             string[] lines = File.ReadLines(file).TakeLast(80).ToArray();
-            Regex pattern = new(@"^(\d{2}:\d{2}:\d{2})\.\d+\s+\w+\s+\S+\s+(.*)$");
+            Regex pattern = new(@"^(\d{2}:\d{2}:\d{2})\.\d+\s+\w+\s+(\S+)\s+(.*)$");
 
             for (int i = lines.Length - 1; i >= 0; i--)
             {
                 Match match = pattern.Match(lines[i]);
-                if (!match.Success)
+                if (!match.Success || match.Groups[2].Value == "config")
                 {
                     continue;
                 }
 
-                _logList.Items.Insert(0, $"{match.Groups[1].Value}  {match.Groups[2].Value}");
+                string message = match.Groups[3].Value;
+                if (message.Length > 90)
+                {
+                    message = message.Substring(0, 90) + "…";
+                }
+
+                _logList.Items.Insert(0, $"{match.Groups[1].Value}  {message}");
                 if (_logList.Items.Count >= 200)
                 {
                     break;
