@@ -24,6 +24,17 @@
 
 - 时间窗只能编码 1/2/4/8/16 s，但 UI/CLI 允许 1–16 任意值：写入 12 s 实际落成 8 s，回读不一致，看起来“无法应用”。UI 现在自动吸附到最近可编码值并在提示行说明；`ConfigDraftComposer` 与 `fanctl pl set/lock` 直接拒绝非法值并给出最接近值。
 
+## [0.3.5] - 2026-12-08
+
+### Added
+
+- 机型校验：写入前校验 SMBIOS `SystemProductName`（只接受 XINGYAO / P916F / MECHREVO），不匹配拒绝接管；`FANCONTROL_ALLOW_UNSUPPORTED=1` 可强制放行。新增 2 条测试。
+- 开源规范文件：LGPL-2.1 全文、CONTRIBUTING、SECURITY、CODE_OF_CONDUCT、Issue/PR 模板。
+
+### Changed
+
+- `tools/make-icon.py` 改用相对路径，去掉本机绝对路径。
+
 ## [Unreleased]
 
 ### Added

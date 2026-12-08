@@ -14,6 +14,7 @@ MECHREVO 星耀14（P916F-PTL，Intel PTL）的**风扇调速 + PL 功耗墙**�
 
 - 当前进度与阻塞：见 [STATUS.md](STATUS.md)
 - 开发约定与不变量：见 [AGENTS.md](AGENTS.md)
+- 参与贡献：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全报告：[SECURITY.md](SECURITY.md) · 行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - 架构 / 决策 / 踩坑：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/PITFALLS.md](docs/PITFALLS.md)
 
 ## 支持机型与免责声明
