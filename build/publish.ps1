@@ -1,7 +1,7 @@
 # Publish single-file framework-dependent builds for App and CLI.
-# Usage: .\build\publish.ps1 [-Version 0.2.2] [-Configuration Release]
+# Usage: .\build\publish.ps1 [-Version 0.2.3] [-Configuration Release]
 param(
-    [string]$Version = '0.2.2',
+    [string]$Version = '0.2.3',
     [string]$Configuration = 'Release'
 )
 

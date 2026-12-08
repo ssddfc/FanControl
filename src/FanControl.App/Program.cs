@@ -84,18 +84,10 @@ internal static class Program
             return SelfTest(loaded.Config, args);
         }
 
-        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) =>
-        {
-            FileLog.Error("crash", e.Exception.ToString());
-            MessageBox.Show(
-                "FanControl 发生未处理异常，已写入日志：" + Environment.NewLine + e.Exception.Message,
-                "FanControl", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        };
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             FileLog.Error("crash", e.ExceptionObject?.ToString() ?? "unknown");
 
-        ApplicationConfiguration.Initialize();
+        Log($"配置加载完成 startupMs={StartupWatch.ElapsedMilliseconds}");
 
         RuntimeController runtime = new(loaded.Config);
         runtimeHolder = runtime;
@@ -108,10 +100,24 @@ internal static class Program
                 runtimeHolder?.Reapply();
             }
         };
+
+        // 先把风扇接管起来，再做 WinForms 初始化：UI 冷启动可能耗时数秒，
+        // 不应占在“开机到控速”的关键路径上。
         bool started = runtime.StartProfile(loaded.Config.ActiveProfile);
         Log(
             $"引擎启动 {(started ? "OK" : runtime.Status)} bootMs={Environment.TickCount64} " +
             $"startupMs={StartupWatch.ElapsedMilliseconds}");
+
+        ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) =>
+        {
+            FileLog.Error("crash", e.Exception.ToString());
+            MessageBox.Show(
+                "FanControl 发生未处理异常，已写入日志：" + Environment.NewLine + e.Exception.Message,
+                "FanControl", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        };
+        Log($"WinForms 初始化完成 startupMs={StartupWatch.ElapsedMilliseconds}");
 
         if (loaded.Config.PowerLimit.Locked)
         {
