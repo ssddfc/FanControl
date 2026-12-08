@@ -176,7 +176,25 @@ public sealed partial class EcController
 
         if ((status.Value & StatusObf) != 0)
         {
-            return Result<byte>.Fail(Error(ErrorCodes.Fc2001, "EC 有未取走的输出，拒绝发送新命令"));
+            // 厂商控制中心/监控工具会读同一个 EC，可能留下一个未取走的输出字节。
+            // 先消费一次再确认空闲；否则每一拍都会直接放弃控制。
+            Result<byte> stale = _io.ReadByte(DataPort);
+            if (!stale.IsOk)
+            {
+                return Result<byte>.Fail(stale.Error!);
+            }
+
+            _clock.Sleep(SyncInterval);
+            status = ReadStatus();
+            if (!status.IsOk)
+            {
+                return Result<byte>.Fail(status.Error!);
+            }
+
+            if ((status.Value & (StatusIbf | StatusObf)) != 0)
+            {
+                return Result<byte>.Fail(Error(ErrorCodes.Fc2001, "EC 有未取走的输出，拒绝发送新命令"));
+            }
         }
 
         Result<Unit> writeCommand = _io.WriteByte(CommandPort, command);

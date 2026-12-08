@@ -98,3 +98,12 @@
   1. `sc config inpoutx64 start= auto`、`sc config PawnIO start= auto`（管理员）；
   2. 代码在 `CreateFile` 返回 Win32=2 时用 `sc start <服务>` 兜底并重试一次（`DriverService.TryStart`）。
 - **证据**：2026-12-08 18:10 重启，Main→引擎失败 5956 ms、无接管；改 Automatic 后 18:12:58 冷启动进程（非重启）引擎 OK 135 ms、首次下发 370 ms、目标 1867 RPM。
+
+## P-14 · S1 · 厂商控制中心 StarCenter 与 FanControl 争用 EC
+
+- **症状**：控制启动后周期性 `Degraded` / `SafeMode`，日志 `FC-2001 EC 有未取走的输出，拒绝发送新命令`；风扇在手动与固件自动之间来回切换。
+- **根因**：`StarCenter.Next.exe --autostart`（MECHREVO 控制中心）持续轮询 EC 0x68/0x6C，OBF 被它置位或未取走，FanControl 的下一条命令被拒绝。
+- **做法**：
+  1. 移除 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\StarCenter.Next` 自启并退出进程（原值备份 `artifacts\update\starcenter-run-backup.txt`，需要时手动启动控制中心）；
+  2. `EcController.Exchange` 遇到 OBF 先消费一次并重新确认空闲，再发命令（容忍偶发第三方读取）。
+- **证据**：2026-12-08 停掉 StarCenter 后 80+ 秒无 EC 错误；此前 18:13–18:16 每 10–20 秒一次降级/安全模式。

@@ -96,6 +96,19 @@ public static class EcControllerTests
         Check.Equal((byte)0x10, port.Transactions[0].Parameter, "参数");
     }
 
+    [Test]
+    public static void Ec_SetTarget_DrainsStaleOutputBeforeWrite()
+    {
+        FakePortIo port = new() { Status = 0x01, Data = 0x42 };
+
+        var result = Create(port).SetTargetRpm(0, 4000);
+
+        Check.True(result.IsOk, $"应先消费残留输出再写入：{result.Error}");
+        Check.Equal(1, port.Transactions.Count, "应写入一条 D7");
+        Check.Equal((byte)0xD7, port.Transactions[0].Command, "命令");
+        Check.Equal((byte)40, port.Transactions[0].Parameter, "4000 RPM = 40 单位");
+    }
+
     [Test(RequiresHardware = true)]
     public static void Ec_RealReadOnly_ReturnsPlausibleValues()
     {

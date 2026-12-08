@@ -7,6 +7,7 @@
 
 - **安装版（本机）**：`artifacts\publish\0.1.0`，桌面快捷方式路径不变；更新前备份在 `artifacts\publish\0.1.0-backup-*`。200% DPI 真机启动、主窗口与实时数据验收通过。
 - **开机接管出现的问题（2026-12-08 18:10 首次重启）**：托盘与引擎都起来了，但 `inpoutx64` 服务为 DEMAND_START、重启后未加载，`引擎启动` 报 `FC-5011 打不开 inpoutx64：服务未启动`，风扇一直固件自动（没有 `首次下发目标` 日志）。已把 `inpoutx64` 与 `PawnIO` 服务改为 **Automatic** 并启动；代码新增 `DriverService.TryStart`：设备打开 Win32=2 时 `sc start` 兜底重试一次。warm start 复测：引擎 OK 135 ms、首次下发 370 ms、目标 1867 RPM。
+- **EC 争用（2026-12-08 18:16 定位）**：厂商 `StarCenter.Next --autostart` 轮询 EC，造成 `FC-2001 EC 有未取走的输出`，控制每 10–20 秒在手动/自动之间切换。已移除其 Run 自启并退出（原值备份 `artifacts\update\starcenter-run-backup.txt`）；`EcController.Exchange` 现在遇到残留 OBF 先消费再重试。停掉后 80+ 秒无错误，待重启整轮复验。
 - **开机接管时序日志**：`startup.log` 三行带 `bootMs/boot≈/startupMs`；控制引擎首次成功下发目标写 `fancontrol-*.log` 的 `首次下发目标 ... bootMs=`。首次重启实测 `boot→Main` 18.7 s（主要是登录）、Main→引擎 OK 5.96 s（失败在 inpoutx64）；修复后需再重启验证。
 - **PawnIO（本机已安装，无需重装）**：2.2.0，服务 `PawnIO` Running，驱动来自 DriverStore，安装包签名有效（namazso）。管理员 `fanctl pl show` 读到 **PL1 38 W / PL2 45 W / 8 s**；`fanctl doctor` 读到 **CPU 54 °C / 风扇 2255 / 2202 RPM / EC 0x03**；主窗口「读取」显示同值。
 - **统一应用（本轮行为）**：顶部「应用全部」一次提交当前方案（曲线/固定转速）+ PL；`ConfigDraftComposer` 先整单校验，再保存并后台写 PL、按需重启/启动风扇控制。曲线卡与 PL 卡各自的「应用」已删除；PL「读取」只填草稿。
