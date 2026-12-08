@@ -9,3 +9,4 @@ TestResults/
 .idea/
 *.log
 tools/pawnio/*.exe
+src/FanControl.Setup/payload.zip

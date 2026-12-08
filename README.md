@@ -26,21 +26,26 @@ FanControl.exe --create-shortcut      # 在桌面创建带图标的快捷方式
 托盘图标右键：状态、方案切换、恢复自动、开机自启、打开配置目录、退出。
 启动阶段记录在 `%LOCALAPPDATA%\FanControl\startup.log`。
 
-## 发布、安装与卸载
+## 安装与卸载（普通用户）
+
+1. 双击 `FanControl-Setup-<version>.exe`
+2. UAC 选“是”
+3. 勾选是否创建桌面快捷方式 / 开机自启，点“安装”
+4. 完成后从桌面或开始菜单启动
+
+卸载：Windows“设置 → 应用 → 已安装的应用 → FanControl → 卸载”，或开始菜单里的“卸载 FanControl”。
+卸载会恢复固件自动控制，删除安装目录、计划任务和快捷方式；**用户配置与日志保留**。
+
+## 构建安装包（开发）
 
 ```powershell
-.\build\publish.ps1                  # 发布最新版本到 artifacts\publish\<version>
-.\build\install.cmd                  # 双击：提权安装最新发布版（任务模式）
-.\build\install.ps1 -Version 0.3.4   # 或显式指定版本
-.\build\install.ps1 -WithService     # 可选：额外注册开机引擎服务（实验，不建议）
-.\build\uninstall.cmd                # 双击：提权卸载（保留用户数据）
-.\build\uninstall.ps1 -RemoveUserData  # 连配置与日志一起删
-.\build\uninstall.ps1 -DryRun        # 只打印将执行的动作，不改动系统
+.\build\publish.ps1      # 先发布程序
+.\build\make-setup.ps1   # 生成 artifacts\setup\<version>\FanControl-Setup-<version>.exe
 ```
 
-- **安装**：复制到 `%ProgramFiles%\FanControl\<version>`、ACL 硬化（用户只读）、注册 `FanControl`（登录）与 `FanControlBoot`（开机）任务、重建桌面快捷方式。
-- **卸载**：先恢复固件自动（约 30 s），再停进程、删服务/任务/快捷方式/安装目录与 `%ProgramData%\FanControl`；配置与日志默认保留。
-- 安装脚本默认不带服务；`-WithService` 仅用于实验（v0.4.x 已证明只快约 1.4 s）。
+- 安装包内嵌 payload，双击即装，不要求用户会用 PowerShell。
+- 静默安装/卸载：`--silent` / `--silent-uninstall`。
+- 备用纯脚本方式：`build\install.ps1` / `build\uninstall.ps1`（`-DryRun` 可预演）。
 
 ## 自定义曲线与固定转速
 
