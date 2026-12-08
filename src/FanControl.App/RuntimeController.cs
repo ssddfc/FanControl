@@ -18,9 +18,15 @@ internal sealed class RuntimeController : IDisposable
     private MsrPowerLimit? _powerLimit;
     private PowerLimitWatchdog? _watchdog;
     private string? _powerLimitMessage;
-    private readonly JsonConfigStore _store = new(JsonConfigStore.DefaultPath);
+    private readonly JsonConfigStore _store;
+    private readonly bool _persistActive;
 
-    public RuntimeController(AppConfig config) => Config = config;
+    public RuntimeController(AppConfig config, string? configPath = null, bool persistActive = true)
+    {
+        Config = config;
+        _persistActive = persistActive;
+        _store = new JsonConfigStore(configPath ?? JsonConfigStore.DefaultPath);
+    }
 
     public AppConfig Config { get; private set; }
 

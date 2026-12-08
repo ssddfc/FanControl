@@ -15,6 +15,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         StartupWatch.Restart();
+        FileLog.Configure(ArgValue(args, "--log-dir") ?? FileLog.DirectoryName);
         long bootMs = Environment.TickCount64;
         DateTime bootTime = DateTime.Now.AddMilliseconds(-bootMs);
         Log(
@@ -23,6 +24,13 @@ internal static class Program
 
         Mutex? mutex = null;
         bool created = true;
+
+        // 开机引擎在 session 0 运行，不参与托盘单实例互斥。
+        if (args.Contains("--boot-engine"))
+        {
+            return Run(args);
+        }
+
         try
         {
             mutex = new Mutex(true, @"Local\FanControl.Tray", out created);
@@ -53,6 +61,19 @@ internal static class Program
         }
     }
 
+    private static string? ArgValue(string[] args, string name)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i] == name)
+            {
+                return args[i + 1];
+            }
+        }
+
+        return null;
+    }
+
     private static int Run(string[] args)
     {
         if (args.Contains("--install-autostart"))
@@ -76,8 +97,17 @@ internal static class Program
             return ok ? 0 : 3;
         }
 
-        JsonConfigStore store = new(JsonConfigStore.DefaultPath);
+        string configPath = ArgValue(args, "--config") ?? JsonConfigStore.DefaultPath;
+        JsonConfigStore store = new(configPath);
         ConfigLoadResult loaded = store.Load();
+
+        string lockPath = ArgValue(args, "--engine-lock") ?? EngineHandoff.LockPath;
+        string stopPath = ArgValue(args, "--engine-stop") ?? EngineHandoff.StopPath;
+
+        if (args.Contains("--boot-engine"))
+        {
+            return BootEngine.Run(loaded.Config, configPath, lockPath, stopPath);
+        }
 
         if (args.Contains("--selftest"))
         {
@@ -89,7 +119,7 @@ internal static class Program
 
         Log($"配置加载完成 startupMs={StartupWatch.ElapsedMilliseconds}");
 
-        RuntimeController runtime = new(loaded.Config);
+        RuntimeController runtime = new(loaded.Config, configPath);
         runtimeHolder = runtime;
 
         Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) =>
@@ -103,6 +133,10 @@ internal static class Program
 
         // 先把风扇接管起来，再做 WinForms 初始化：UI 冷启动可能耗时数秒，
         // 不应占在“开机到控速”的关键路径上。
+        // 若开机引擎还在跑，先让它恢复自动并退出，避免两个进程同时写 EC。
+        bool released = EngineHandoff.WaitForRelease(lockPath, stopPath, TimeSpan.FromSeconds(6), out string handoff);
+        Log("交接：" + handoff + (released ? string.Empty : "（继续启动，可能短暂争用 EC）"));
+
         bool started = runtime.StartProfile(loaded.Config.ActiveProfile);
         Log(
             $"引擎启动 {(started ? "OK" : runtime.Status)} bootMs={Environment.TickCount64} " +

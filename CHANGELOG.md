@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Added
+
+- 开机无界面引擎：FanControlBoot 计划任务（ONSTART / SYSTEM）在登录前接管风扇，目标是把接管时间从 ~22 s 压到数秒。
+- GUI 与开机引擎交接：锁文件 + 停止文件；开机引擎收到停止信号后恢复自动并退出，GUI 再启动自己的引擎，实测交接间隔 28 ms。
+- 新增 --boot-engine、--config、--log-dir、--engine-lock、--engine-stop 参数；开机引擎日志写入 %ProgramData%\\FanControl\\logs。
+
+### Changed
+
+- RuntimeController 支持指定配置路径，并可禁用激活方案回写（开机引擎以 SYSTEM 运行时不改用户配置）。
+- 版本 0.3.0。
+
 ## [0.2.4] - 2026-12-08
 
 ### Changed

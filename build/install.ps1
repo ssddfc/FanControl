@@ -94,6 +94,52 @@ $shortcut.IconLocation = "$installedExe,0"
 $shortcut.Description = 'FanControl fan and power limit control'
 $shortcut.Save()
 
+Write-Host 'Preparing boot engine handoff directory ...'
+$dataDir = Join-Path $env:ProgramData 'FanControl'
+New-Item -ItemType Directory -Path $dataDir -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $dataDir 'logs') -Force | Out-Null
+& icacls $dataDir /grant:r '*S-1-5-32-545:(OI)(CI)M' `
+    /grant:r '*S-1-5-32-544:(OI)(CI)F' `
+    /grant:r '*S-1-5-18:(OI)(CI)F' | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    throw 'icacls failed for ProgramData\FanControl.'
+}
+
+Write-Host 'Creating boot engine task ...'
+$userConfig = Join-Path $env:APPDATA 'FanControl\config.json'
+$bootArguments = '--boot-engine --config "' + $userConfig + '" --log-dir "' + (Join-Path $dataDir 'logs') + '" --engine-lock "' + (Join-Path $dataDir 'engine.lock') + '" --engine-stop "' + (Join-Path $dataDir 'engine.stop') + '"'
+$bootXmlPath = Join-Path $env:TEMP 'FanControl-boot-task.xml'
+$bootXml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>FanControl boot-time headless engine</Description></RegistrationInfo>
+  <Triggers><BootTrigger><Enabled>true</Enabled><Delay>PT0S</Delay></BootTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>0</Priority>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>$installedExe</Command><Arguments>$bootArguments</Arguments></Exec></Actions>
+</Task>
+"@
+[IO.File]::WriteAllText($bootXmlPath, $bootXml, [Text.Encoding]::Unicode)
+& schtasks /Create /F /TN FanControlBoot /XML $bootXmlPath | Out-Null
+if ($LASTEXITCODE -ne 0) {
+    throw "schtasks (boot engine) failed with exit code $LASTEXITCODE"
+}
+Remove-Item $bootXmlPath -Force
+
 Write-Host ''
 Write-Host "Installed : $installedExe"
 Write-Host "Task      : schtasks /Query /TN FanControl"

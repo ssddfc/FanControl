@@ -6,8 +6,17 @@ namespace FanControl.Drivers.Logging;
 public static class FileLog
 {
     private static readonly object Gate = new();
-    private static readonly string DirectoryPath = Path.Combine(
+    private static string _directoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FanControl", "logs");
+
+    /// <summary>切换日志目录（开机引擎以 SYSTEM 运行时写入 ProgramData）。</summary>
+    public static void Configure(string directory)
+    {
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            _directoryPath = directory;
+        }
+    }
 
     public static void Info(string category, string message) => Write("INFO", category, message);
 
@@ -15,7 +24,7 @@ public static class FileLog
 
     public static void Error(string category, string message) => Write("ERROR", category, message);
 
-    public static string DirectoryName => DirectoryPath;
+    public static string DirectoryName => _directoryPath;
 
     private static void Write(string level, string category, string message)
     {
@@ -23,8 +32,8 @@ public static class FileLog
         {
             lock (Gate)
             {
-                Directory.CreateDirectory(DirectoryPath);
-                string path = Path.Combine(DirectoryPath, $"fancontrol-{DateTime.Now:yyyyMMdd}.log");
+                Directory.CreateDirectory(_directoryPath);
+                string path = Path.Combine(_directoryPath, $"fancontrol-{DateTime.Now:yyyyMMdd}.log");
                 string line = $"{DateTime.Now:HH:mm:ss.fff} {level,-5} {category,-10} {message}{Environment.NewLine}";
 
                 if (File.Exists(path) && new FileInfo(path).Length > 5 * 1024 * 1024)
@@ -46,7 +55,7 @@ public static class FileLog
         try
         {
             DateTime limit = DateTime.Now.AddDays(-14);
-            foreach (string file in Directory.GetFiles(DirectoryPath, "fancontrol-*.log"))
+            foreach (string file in Directory.GetFiles(_directoryPath, "fancontrol-*.log"))
             {
                 if (File.GetLastWriteTime(file) < limit)
                 {
