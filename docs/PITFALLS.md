@@ -89,3 +89,12 @@
 - **根因**：`Environment.GetFolderPath(SpecialFolder.ApplicationData)` 在 Windows 上走已知文件夹 API，不跟随子进程的 `APPDATA` 环境变量。
 - **做法**：测 CLI 前备份真实 `config.json`，跑完还原；或给工具加 `--config <path>`；测试代码一律用 `new JsonConfigStore(临时路径)` 显式指定文件。
 - **证据**：2026-12-08 本轮 `fanctl profile add/delete` 误改真实配置（已删除测试方案、恢复 `activeProfile=balanced`）。
+
+## P-13 · S0 · 重启后 `inpoutx64` 未加载，开机接管失败
+
+- **症状**：重启登录后 FanControl 托盘正常起来，但风扇一直是固件自动（很吵）；`startup.log` 显示 `引擎启动 打不开 inpoutx64：服务未启动`，`fancontrol-*.log` 没有 `首次下发目标`。
+- **根因**：`inpoutx64` 服务是 `DEMAND_START`，重启后不会自动加载；`InpOutClient.Open` 只调 `CreateFile`，不会启动服务。`PawnIO` 同样是 `DEMAND_START`（本次靠设备打开顺带启动，但同样不可靠）。
+- **做法**：
+  1. `sc config inpoutx64 start= auto`、`sc config PawnIO start= auto`（管理员）；
+  2. 代码在 `CreateFile` 返回 Win32=2 时用 `sc start <服务>` 兜底并重试一次（`DriverService.TryStart`）。
+- **证据**：2026-12-08 18:10 重启，Main→引擎失败 5956 ms、无接管；改 Automatic 后 18:12:58 冷启动进程（非重启）引擎 OK 135 ms、首次下发 370 ms、目标 1867 RPM。

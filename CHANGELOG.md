@@ -47,6 +47,7 @@
 - **窗口最小化后再次启动唤不起来**：单实例唤起只调用 `Show()`，最小化状态不会恢复；现先恢复 `WindowState.Normal` 再 `Show/Activate`。
 - **启用开关被定时器改回**：有草稿时勾选“启用”会弹确认，模态期间每秒刷新仍按真实运行状态改写复选框；询问与后台应用期间暂停该同步，应用完成后再对齐。
 - **开机自启任务在电池模式下不可靠**：原计划任务默认 `DisallowStartIfOnBatteries=True`、`StopIfGoingOnBatteries=True`、执行时限 72 小时；现在改为允许电池启动、拔电不停止、执行时限无限、错过登录后补启动、优先级 Normal。
+- **重启后 inpoutx64 未加载，风扇控制接管失败**：`inpoutx64`/`PawnIO` 默认 DEMAND_START，重启后设备打开返回 Win32=2，`引擎启动` 报 FC-5011，风扇一直固件自动。服务已设为 Automatic；`InpOutClient`/`PawnIoClient` 在打开失败（Win32=2）时用 `sc start` 兜底并重试一次（`DriverService`）。
 
 ### Verified
 

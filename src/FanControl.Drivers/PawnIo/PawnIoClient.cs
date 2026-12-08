@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using FanControl.Abstractions;
+using FanControl.Drivers.Logging;
 
 namespace FanControl.Drivers.PawnIo;
 
@@ -26,18 +27,23 @@ public sealed class PawnIoClient : IDisposable
 
     public static Result<PawnIoClient> Open()
     {
-        IntPtr handle = NativeIo.CreateFileW(
-            DevicePath,
-            GenericReadWrite,
-            ShareReadWrite,
-            IntPtr.Zero,
-            OpenExisting,
-            FileAttributeNormal,
-            IntPtr.Zero);
+        IntPtr handle = OpenDevice();
+        int win32 = Marshal.GetLastWin32Error();
 
-        if (handle == IntPtr.Zero || handle == NativeIo.InvalidHandle)
+        // DEMAND_START 驱动在重启后可能未加载；先尝试拉起服务再重开一次。
+        if (IsInvalid(handle) && win32 == 2)
         {
-            int win32 = Marshal.GetLastWin32Error();
+            FileLog.Warn("driver", "PawnIO 服务未运行，尝试 sc start");
+            if (DriverService.TryStart("PawnIO", TimeSpan.FromSeconds(5)))
+            {
+                Thread.Sleep(200);
+                handle = OpenDevice();
+                win32 = Marshal.GetLastWin32Error();
+            }
+        }
+
+        if (IsInvalid(handle))
+        {
             string message = win32 == 5
                 ? "打开 PawnIO 被拒绝：需要管理员权限"
                 : "打不开 PawnIO 设备：驱动未安装或未启动";
@@ -46,6 +52,18 @@ public sealed class PawnIoClient : IDisposable
 
         return Result<PawnIoClient>.Ok(new PawnIoClient(handle));
     }
+
+    private static IntPtr OpenDevice() => NativeIo.CreateFileW(
+        DevicePath,
+        GenericReadWrite,
+        ShareReadWrite,
+        IntPtr.Zero,
+        OpenExisting,
+        FileAttributeNormal,
+        IntPtr.Zero);
+
+    private static bool IsInvalid(IntPtr handle) =>
+        handle == IntPtr.Zero || handle == NativeIo.InvalidHandle;
 
     public Result<Unit> LoadModule(byte[] module)
     {

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using FanControl.Abstractions;
+using FanControl.Drivers.Logging;
 
 namespace FanControl.Drivers;
 
@@ -22,18 +23,23 @@ public sealed class InpOutClient : IDisposable
 
     public static Result<InpOutClient> Open()
     {
-        IntPtr handle = NativeIo.CreateFileW(
-            DevicePath,
-            NativeIo.GenericReadWrite,
-            NativeIo.ShareReadWrite,
-            IntPtr.Zero,
-            NativeIo.OpenExisting,
-            NativeIo.FileAttributeNormal,
-            IntPtr.Zero);
+        IntPtr handle = OpenDevice();
+        int win32 = Marshal.GetLastWin32Error();
 
-        if (handle == IntPtr.Zero || handle == NativeIo.InvalidHandle)
+        // 默认 DEMAND_START 的驱动在重启后不会自动加载；尝试拉起一次再重开。
+        if (IsInvalid(handle) && win32 == 2)
         {
-            int win32 = Marshal.GetLastWin32Error();
+            FileLog.Warn("driver", "inpoutx64 服务未运行，尝试 sc start");
+            if (DriverService.TryStart("inpoutx64", TimeSpan.FromSeconds(5)))
+            {
+                Thread.Sleep(200);
+                handle = OpenDevice();
+                win32 = Marshal.GetLastWin32Error();
+            }
+        }
+
+        if (IsInvalid(handle))
+        {
             string message = win32 == 5
                 ? "打开 inpoutx64 被拒绝：需要管理员权限"
                 : "打不开 inpoutx64：服务未启动（sc start inpoutx64）";
@@ -42,6 +48,18 @@ public sealed class InpOutClient : IDisposable
 
         return Result<InpOutClient>.Ok(new InpOutClient(handle));
     }
+
+    private static IntPtr OpenDevice() => NativeIo.CreateFileW(
+        DevicePath,
+        NativeIo.GenericReadWrite,
+        NativeIo.ShareReadWrite,
+        IntPtr.Zero,
+        NativeIo.OpenExisting,
+        NativeIo.FileAttributeNormal,
+        IntPtr.Zero);
+
+    private static bool IsInvalid(IntPtr handle) =>
+        handle == IntPtr.Zero || handle == NativeIo.InvalidHandle;
 
     public Result<byte> ReadByte(ushort port)
     {

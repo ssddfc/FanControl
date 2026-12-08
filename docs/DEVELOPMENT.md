@@ -9,7 +9,8 @@
 | .NET SDK | `%LOCALAPPDATA%\Microsoft\dotnet`，10.0.404 |
 | `dotnet` 命令 | ⚠️ PATH 里的是 `C:\Program Files\dotnet`（无 SDK），见 PITFALLS P-01 |
 | Git | `C:\Program Files\Git\cmd\git.exe`（2.56.1，未入 PATH） |
-| PawnIO | **2.2.0，服务 Running**；`tools\install-pawnio.cmd` 可重装 |
+| PawnIO | **2.2.0，服务 Running，启动类型 Automatic**；`tools\install-pawnio.cmd` 可重装 |
+| inpoutx64 | **服务 Running，启动类型 Automatic**（EC 端口后端）；默认 DEMAND_START，见 P-13 |
 
 ## 2. 日常命令
 
