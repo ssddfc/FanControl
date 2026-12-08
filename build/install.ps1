@@ -3,12 +3,22 @@
 # Must run elevated.
 # Usage: .\build\install.ps1 [-Version 0.2.1]
 param(
-    [string]$Version = '0.2.1',
-    [string]$InstallRoot = (Join-Path $env:ProgramFiles 'FanControl')
+    [string]$Version = '',
+    [string]$InstallRoot = (Join-Path $env:ProgramFiles 'FanControl'),
+    [switch]$WithService
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+
+if (-not $Version) {
+    $latest = Get-ChildItem (Join-Path $root 'artifacts\publish') -Directory -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if (-not $latest) {
+        throw 'No published build found under artifacts\publish. Run build\publish.ps1 first.'
+    }
+    $Version = $latest.Name
+}
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -140,21 +150,26 @@ if ($LASTEXITCODE -ne 0) {
 }
 Remove-Item $bootXmlPath -Force
 
-Write-Host 'Configuring boot engine service ...'
-$serviceName = 'FanControlEngine'
-$serviceBinPath = '"' + $installedExe + '" --service --config "' + $userConfig + '" --log-dir "' + (Join-Path $dataDir 'logs') + '" --engine-lock "' + (Join-Path $dataDir 'engine.lock') + '" --engine-stop "' + (Join-Path $dataDir 'engine.stop') + '"'
-$existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
-if ($existingService) {
-    & sc.exe stop $serviceName | Out-Null
-    Start-Sleep -Seconds 2
-    & sc.exe delete $serviceName | Out-Null
-    Start-Sleep -Seconds 1
+if ($WithService) {
+    Write-Host 'Configuring boot engine service ...'
+    $serviceName = 'FanControlEngine'
+    $serviceBinPath = '"' + $installedExe + '" --service --config "' + $userConfig + '" --log-dir "' + (Join-Path $dataDir 'logs') + '" --engine-lock "' + (Join-Path $dataDir 'engine.lock') + '" --engine-stop "' + (Join-Path $dataDir 'engine.stop') + '"'
+    $existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+    if ($existingService) {
+        & sc.exe stop $serviceName | Out-Null
+        Start-Sleep -Seconds 2
+        & sc.exe delete $serviceName | Out-Null
+        Start-Sleep -Seconds 1
+    }
+    New-Service -Name $serviceName -BinaryPathName $serviceBinPath -StartupType Automatic -DisplayName 'FanControl Engine' | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "New-Service failed with exit code $LASTEXITCODE"
+    }
+    & sc.exe description $serviceName 'FanControl boot-time headless engine (session 0)' | Out-Null
 }
-New-Service -Name $serviceName -BinaryPathName $serviceBinPath -StartupType Automatic -DisplayName 'FanControl Engine' | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    throw "New-Service failed with exit code $LASTEXITCODE"
+else {
+    Write-Host 'Task-only mode: boot engine runs via FanControlBoot task (no service).'
 }
-& sc.exe description $serviceName 'FanControl boot-time headless engine (session 0)' | Out-Null
 
 Write-Host ''
 Write-Host "Installed : $installedExe"
