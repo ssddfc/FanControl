@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-08
+
+### Changed
+
+- 启动优化：温度源（PawnIO）与 EC 端口（inpoutx64）并行打开；冷启动阶段 open=237 ms、engine=2 ms，App 侧接管由 4.5 s 降到 0.6 s。
+- 发布启用 ReadyToRun（单文件体积约翻倍，换取 .NET 启动更快）。
+- 计划任务优先级 4 → 0，登录风暴期更早拿到 CPU。
+- FanRuntime 增加 phase open/engine 计时日志，便于继续定位。
+
 ## [0.2.1] - 2026-12-08
 
 ### Added

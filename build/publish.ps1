@@ -1,7 +1,7 @@
 # Publish single-file framework-dependent builds for App and CLI.
-# Usage: .\build\publish.ps1 [-Version 0.2.1] [-Configuration Release]
+# Usage: .\build\publish.ps1 [-Version 0.2.2] [-Configuration Release]
 param(
-    [string]$Version = '0.2.1',
+    [string]$Version = '0.2.2',
     [string]$Configuration = 'Release'
 )
 
@@ -42,6 +42,7 @@ foreach ($project in $projects) {
         --self-contained false `
         -p:PublishSingleFile=true `
         -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:PublishReadyToRun=true `
         -p:Version=$Version `
         -o $target `
         --nologo -v q

@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using FanControl.Abstractions;
 using FanControl.Domain;
 using FanControl.Drivers;
 using FanControl.Drivers.Ec;
+using FanControl.Drivers.Logging;
 using FanControl.Engine;
 
 namespace FanControl.Host;
@@ -29,18 +31,28 @@ public sealed class FanRuntime : IDisposable
 
     public static Result<FanRuntime> Start(ITargetRpmSource target, ControlSettingsConfig settings, ILog? log = null)
     {
-        Result<CpuTemperatureSource> temperature = CpuTemperatureSource.Create();
+        Stopwatch watch = Stopwatch.StartNew();
+
+        // 温度源（PawnIO）与 EC 端口（inpoutx64）互不依赖，冷启动并行打开，
+        // 避免两次驱动服务等待串行叠加。
+        Task<Result<CpuTemperatureSource>> temperatureTask = Task.Run(CpuTemperatureSource.Create);
+        Task<Result<InpOutClient>> clientTask = Task.Run(InpOutClient.Open);
+        Task.WaitAll(temperatureTask, clientTask);
+
+        Result<CpuTemperatureSource> temperature = temperatureTask.Result;
         if (!temperature.IsOk)
         {
             return Result<FanRuntime>.Fail(temperature.Error!);
         }
 
-        Result<InpOutClient> client = InpOutClient.Open();
+        Result<InpOutClient> client = clientTask.Result;
         if (!client.IsOk)
         {
             temperature.Value.Dispose();
             return Result<FanRuntime>.Fail(client.Error!);
         }
+
+        long openMs = watch.ElapsedMilliseconds;
 
         SystemClock clock = new();
         EcFanReader fans = new(new InpOutPortIo(client.Value), clock);
@@ -55,6 +67,8 @@ public sealed class FanRuntime : IDisposable
             settings.ToTuning());
 
         Result<Unit> started = engine.Start();
+        FileLog.Info("startup", $"phase open={openMs}ms engine={watch.ElapsedMilliseconds - openMs}ms");
+
         if (!started.IsOk)
         {
             engine.Dispose();

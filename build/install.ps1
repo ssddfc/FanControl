@@ -71,7 +71,7 @@ $taskXml = @"
     <RunOnlyIfIdle>false</RunOnlyIfIdle>
     <WakeToRun>false</WakeToRun>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>4</Priority>
+    <Priority>0</Priority>
   </Settings>
   <Actions Context="Author"><Exec><Command>$installedExe</Command><Arguments>--tray</Arguments></Exec></Actions>
 </Task>
