@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - **统一应用**：顶部「应用全部」一次提交当前方案（曲线或固定转速）+ PL 设置；`ConfigDraftComposer` 负责校验与组装，任何一项非法就整单拒绝，不再出现“曲线已应用、PL 没应用”的半套状态。
@@ -11,7 +13,7 @@
 - **固定转速方案**（`kind: fixed`）：`ITargetRpmSource` / `FixedRpmTarget`；Engine 对曲线与固定转速共用限幅、800 RPM/s 限速与安全模式；UI 提供固定转速输入；`fanctl profile add --kind fixed --rpm 2500`；`fanctl apply` 支持固定方案。
 - **PL 漂移看门狗**：`PowerLimitWatchdog` 每 10 s 读 MSR 0x610，漂移 >0.5 W 重写；连续 3 次读/写失败或连续 5 次被固件改回即停止并记 S1；锁定设置写入配置 `powerLimit`，托盘启动时自动恢复锁定；PL 卡新增「锁定并监视漂移」与看门狗状态；新增 `fanctl pl lock|unlock`。
 - 错误码 FC-1005（方案不存在）、FC-1006（名称重复）、FC-1007（不能删除最后一个方案）。
-- 测试 59 → 98：`ProfileEditorTests`（11）、`PowerLimitWatchdogTests`（11）、`ConfigDraftComposerTests`（6）、固定转速引擎用例（2）、配置往返/回退用例（4）、无硬件 UI 冒烟（2）、UI 应用行为（2）、UI 快照（1）。
+- 测试 59 → 99：`ProfileEditorTests`（11）、`PowerLimitWatchdogTests`（11）、`ConfigDraftComposerTests`（6）、固定转速引擎用例（2）、配置往返/回退用例（4）、EC 残留输出消费（1）、无硬件 UI 冒烟（2）、UI 应用行为（2）、UI 快照（1）。
 - **开机接管时序日志**：`startup.log` 的 Main/引擎/托盘三行都带 `bootMs`、`boot≈`、`startupMs`；控制引擎首次成功下发目标时在 `fancontrol-*.log` 写 `首次下发目标 ... bootMs=`，可直接计算开机到接管风扇的耗时。
 - **UI 快照工具**：设置 `FC_UI_SNAPSHOT=<目录>` 后，`verify.ps1` 会把主窗口（窄屏/900px/宽屏/固定转速/脏状态）与方案管理框渲染成 PNG，并输出控件边界清单，便于无硬件检查排版。
 - 卡片化主窗口：状态、可交互风扇曲线（加点/拖动/右键删点/悬停坐标/90°C 温度墙/实时工作点动画）、PL 读取、运行日志卡片。

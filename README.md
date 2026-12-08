@@ -29,8 +29,8 @@ FanControl.exe --create-shortcut      # 在桌面创建带图标的快捷方式
 ## 发布
 
 ```powershell
-.\build\publish.ps1 -Version 0.1.0
-# 输出：artifacts\publish\0.1.0\FanControl\FanControl.exe、fanctl\fanctl.exe（单文件，依赖 .NET 10 桌面运行时）
+.\build\publish.ps1 -Version 0.2.0
+# 输出：artifacts\publish\0.2.0\FanControl\FanControl.exe、fanctl\fanctl.exe（单文件，依赖 .NET 10 桌面运行时）
 fanctl --version    # 显示版本 + 提交哈希
 ```
 
