@@ -31,7 +31,7 @@ internal sealed partial class MainForm
         }
 
         _statusText.Text =
-            $"状态：{state}\n" +
+            $"状态：{state}{FailureSuffix(snapshot)}\n" +
             $"方案：{profile}\n" +
             $"CPU：{(snapshot.CpuCelsius is { } c ? $"{c:0.0} °C" : "-")}\n" +
             $"风扇：{(snapshot.Fan0Rpm?.ToString() ?? "-")} / {(snapshot.Fan1Rpm?.ToString() ?? "-")} RPM\n" +
@@ -58,6 +58,23 @@ internal sealed partial class MainForm
         }
 
         RefreshPowerLabels();
+    }
+
+    /// <summary>引擎没跑起来时把原因贴在状态行（P-16），否则界面只有“Stopped”。</summary>
+    private static string FailureSuffix(SystemSnapshot snapshot)
+    {
+        if (snapshot.State == EngineState.Monitoring || string.IsNullOrWhiteSpace(snapshot.Message))
+        {
+            return string.Empty;
+        }
+
+        string message = snapshot.Message!;
+        if (message.Length > 42)
+        {
+            message = message[..41] + "…";
+        }
+
+        return "，" + message;
     }
 
     /// <summary>把当天文件日志的末尾读进日志卡，重启后仍能看到历史。</summary>

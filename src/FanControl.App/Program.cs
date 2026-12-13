@@ -143,6 +143,10 @@ internal static class Program
         bool released = EngineHandoff.WaitForRelease(lockPath, stopPath, TimeSpan.FromSeconds(6), out string handoff);
         Log("交接：" + handoff + (released ? string.Empty : "（继续启动，可能短暂争用 EC）"));
 
+        // P-16：全新系统/刚装完驱动时，驱动可能还没就绪（实测相差 4 s），
+        // 直接启动会失败并停在 Stopped；这里先等一会，驱动没装则立即返回。
+        DriverProbe.WaitUntilReady(TimeSpan.FromSeconds(10), message => Log("驱动：" + message));
+
         bool started = runtime.StartProfile(loaded.Config.ActiveProfile);
         Log(
             $"引擎启动 {(started ? "OK" : runtime.Status)} bootMs={Environment.TickCount64} " +

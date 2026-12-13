@@ -25,19 +25,11 @@ internal static class HeadlessEngine
 
         if (waitForDrivers)
         {
-            DateTime ready = DateTime.UtcNow.AddSeconds(20);
-            while (!DriverProbe.IsReady())
+            if (!DriverProbe.WaitUntilReady(TimeSpan.FromSeconds(20), message => FileLog.Info("engine", message)))
             {
-                if (DateTime.UtcNow >= ready)
-                {
-                    FileLog.Error("engine", "等待驱动就绪超时（20 s）");
-                    return 4;
-                }
-
-                Thread.Sleep(300);
+                FileLog.Error("engine", "等待驱动就绪失败（P-16：检查 PawnIO / inpoutx64 是否安装）");
+                return 4;
             }
-
-            FileLog.Info("engine", "驱动已就绪，开始接管");
         }
 
         FileStream? lockStream;

@@ -153,21 +153,31 @@ internal sealed class SetupForm : Form
 
         try
         {
-            await Task.Run(() =>
+            IReadOnlyList<string> warnings = await Task.Run(() =>
             {
                 if (_uninstall)
                 {
                     Installer.Uninstall(_target, message => ((IProgress<string>)progress).Report(message));
+                    return (IReadOnlyList<string>)Array.Empty<string>();
                 }
-                else
-                {
-                    Installer.Install(_target, _desktop.Checked, _autostart.Checked,
-                        message => ((IProgress<string>)progress).Report(message));
-                }
+
+                return Installer.Install(_target, _desktop.Checked, _autostart.Checked,
+                    message => ((IProgress<string>)progress).Report(message));
             });
 
             _status.Text = _uninstall ? "卸载完成。" : "安装完成，可从桌面或开始菜单启动。";
             _primary.Text = "关闭";
+
+            if (warnings.Count > 0)
+            {
+                // 缺驱动时风扇控制起不来，安装最后一步就明确告知，不留“静默 Stopped”。
+                MessageBox.Show(
+                    this,
+                    string.Join(Environment.NewLine + Environment.NewLine, warnings),
+                    "FanControl 安装提示",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
 
             if (_uninstall)
             {

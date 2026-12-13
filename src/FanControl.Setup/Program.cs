@@ -28,7 +28,13 @@ internal static class Program
 
         if (args.Contains("--silent"))
         {
-            Installer.Install(target, !args.Contains("--no-desktop"), !args.Contains("--no-autostart"), _ => { });
+            IReadOnlyList<string> warnings = Installer.Install(
+                target, !args.Contains("--no-desktop"), !args.Contains("--no-autostart"), _ => { });
+            foreach (string warning in warnings)
+            {
+                Console.WriteLine("警告：" + warning);
+            }
+
             return 0;
         }
 
@@ -66,8 +72,10 @@ internal static class Installer
         });
     }
 
-    public static void Install(string target, bool desktop, bool autostart, Action<string> report)
+    public static IReadOnlyList<string> Install(string target, bool desktop, bool autostart, Action<string> report)
     {
+        List<string> warnings = new();
+
         report("关闭正在运行的 FanControl…");
         foreach (Process process in Process.GetProcessesByName("FanControl"))
         {
@@ -138,7 +146,9 @@ internal static class Installer
 
             report("写入“应用和功能”条目…");
             WriteUninstallRegistry(target);
-            report("安装完成。");
+
+            warnings.AddRange(CheckDrivers());
+            report(warnings.Count == 0 ? "安装完成。" : "安装完成，但缺少驱动。");
         }
         finally
         {
@@ -151,6 +161,35 @@ internal static class Installer
                 // 临时目录清理失败不影响安装
             }
         }
+
+        return warnings;
+    }
+
+    /// <summary>
+    /// 装完立刻检查两个内核驱动。缺 inpoutx64 时风扇控制根本起不来（P-16），
+    /// 装完就提示，别等用户看到“Stopped”再猜。
+    /// </summary>
+    private static List<string> CheckDrivers()
+    {
+        List<string> warnings = new();
+        if (!ServiceInstalled("PawnIO"))
+        {
+            warnings.Add("未检测到 PawnIO 驱动：CPU 温度与 PL 功耗墙不可用。安装方法见 README「环境要求」。");
+        }
+
+        if (!ServiceInstalled("inpoutx64"))
+        {
+            warnings.Add("未检测到 inpoutx64 驱动：风扇控制无法启动（见 docs/PITFALLS.md P-16）。");
+        }
+
+        return warnings;
+    }
+
+    private static bool ServiceInstalled(string serviceName)
+    {
+        using Microsoft.Win32.RegistryKey? key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+            @"SYSTEM\CurrentControlSet\Services\" + serviceName);
+        return key is not null;
     }
 
     public static void Uninstall(string target, Action<string> report)

@@ -15,7 +15,17 @@ internal static class TelemetryCommands
         Result<InpOutClient> port = InpOutClient.Open();
         if (!port.IsOk)
         {
+            // 一次把两个驱动都报出来：全新系统常见只缺一个（P-16）。
+            Result<CpuTemperatureSource> temperatureProbe = CpuTemperatureSource.Create();
+            if (temperatureProbe.IsOk)
+            {
+                temperatureProbe.Value.Dispose();
+            }
+
             output.Write($"驱动不可用：{port.Error}");
+            output.Write(temperatureProbe.IsOk
+                ? "温度源 PawnIO：可用"
+                : $"温度源 PawnIO 也不可用：{temperatureProbe.Error}");
             return 3;
         }
 

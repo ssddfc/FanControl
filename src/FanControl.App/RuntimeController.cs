@@ -85,6 +85,8 @@ internal sealed class RuntimeController : IDisposable
         if (!created.IsOk)
         {
             Status = created.Error!.Message;
+            // 失败原因必须落盘（P-16）：否则界面只显示 Stopped，排查只能靠猜。
+            FileLog.Warn("control", "引擎启动失败：" + created.Error);
             return false;
         }
 
