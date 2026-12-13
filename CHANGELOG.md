@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.7] - 2026-12-14
+
+### Changed
+
+- PL1 上限（**38 W**）收敛到单一来源：`MainForm` 的数值框上下限与「读取」回填不再写死
+  `2/38/5/50/1/16`，统一引用 `PowerLimitRules` 常量，UI 不再有机会长出第二个上限。
+- 新增 2 条测试锁死边界：`PowerLimit_Pl1UpperBound_Is38Watts`（PL1 38 通过、38.5 拒绝、`MaxPl1 == 38`）、
+  `Ui_PowerInputs_UsePowerLimitRulesBounds`（PL1/PL2/时间窗输入框上下限 == 规则常量）。
+- 版本 0.3.7；`build/publish.ps1` 默认版本同步。
+
 ## [0.3.6] - 2026-12-14
 
 ### Fixed

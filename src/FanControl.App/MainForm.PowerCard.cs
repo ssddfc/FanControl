@@ -26,9 +26,10 @@ internal sealed partial class MainForm
 
         // 数值框不用 Dock=Fill：列宽变窄时 NumericUpDown 不会缩到首选宽度以下，
         // 会溢出到下一列（宽屏左栏 36% 实测重叠）。固定宽度 + 左对齐最稳。
-        ConfigurePowerInput(_pl1, 2, 38, 30, 0.5m, 1);
-        ConfigurePowerInput(_pl2, 5, 50, 38, 0.5m, 1);
-        ConfigurePowerInput(_plSeconds, 1, 16, 8, 1m, 0);
+        // 上下限只来自 PowerLimitRules，UI 不再自己写字面量：PL1 最高 38 W 只有一处定义。
+        ConfigurePowerInput(_pl1, (int)PowerLimitRules.MinPl1, (int)PowerLimitRules.MaxPl1, 30, 0.5m, 1);
+        ConfigurePowerInput(_pl2, (int)PowerLimitRules.MinPl2, (int)PowerLimitRules.MaxPl2, 38, 0.5m, 1);
+        ConfigurePowerInput(_plSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds, 8, 1m, 0);
 
         layout.Controls.Add(FieldLabel("PL1 (W)"), 0, 1);
         layout.Controls.Add(FieldLabel("PL2 (W)"), 1, 1);
@@ -95,9 +96,10 @@ internal sealed partial class MainForm
         layout.Controls.Add(info, 0, 5);
         layout.SetColumnSpan(info, 3);
 
-        _pl1.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl1Watts, 2, 38);
-        _pl2.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl2Watts, 5, 50);
-        _plSeconds.Value = Math.Clamp(_config.PowerLimit.DurationSeconds, 1, 16);
+        _pl1.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
+        _pl2.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
+        _plSeconds.Value = Math.Clamp(
+            _config.PowerLimit.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
         _plLock.Checked = _config.PowerLimit.Locked;
 
         // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用」。

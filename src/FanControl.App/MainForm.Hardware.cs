@@ -1,4 +1,5 @@
 using FanControl.Abstractions;
+using FanControl.Domain;
 
 namespace FanControl.App;
 
@@ -140,9 +141,10 @@ internal sealed partial class MainForm
         _syncingPower = true;
         try
         {
-            _pl1.Value = (decimal)Math.Clamp(power.Pl1Watts, 2, 38);
-            _pl2.Value = (decimal)Math.Clamp(power.Pl2Watts, 5, 50);
-            _plSeconds.Value = Math.Clamp(power.DurationSeconds, 1, 16);
+            _pl1.Value = (decimal)Math.Clamp(power.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
+            _pl2.Value = (decimal)Math.Clamp(power.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
+            _plSeconds.Value = Math.Clamp(
+                power.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
             _plLock.Checked = power.Locked;
         }
         finally

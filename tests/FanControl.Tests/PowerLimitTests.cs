@@ -44,6 +44,19 @@ public static class PowerLimitTests
         Check.True(!PowerLimitRules.TryValidate(new PowerLimit(30, 60, 8), out _), "PL2 60 超上限");
     }
 
+    /// <summary>PL1 上限锁死在 38 W：需求方明确要求，改它必须改这里。</summary>
+    [Test]
+    public static void PowerLimit_Pl1UpperBound_Is38Watts()
+    {
+        Check.Close(38, PowerLimitRules.MaxPl1, 0.001, "PL1 上限必须是 38 W");
+        Check.True(
+            PowerLimitRules.TryValidate(new PowerLimit(38, 38, 8), out string? error),
+            error ?? "PL1 38 / PL2 38 应通过");
+        Check.True(
+            !PowerLimitRules.TryValidate(new PowerLimit(38.5, 45, 8), out _),
+            "PL1 38.5 应被拒绝");
+    }
+
     [Test]
     public static void PowerLimit_NearestEncodableSeconds()
     {
