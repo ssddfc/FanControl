@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.6] - 2026-12-14
+
+### Fixed
+
+- 首次启动抢跑：托盘启动前先等 PawnIO / inpoutx64 就绪（服务未安装则立即返回，不空等），
+  避免“重装系统后第一次启动必然失败并停在 Stopped”（P-16）。
+- 引擎启动失败原因不落日志：现在写 `fancontrol-*.log`，带错误码与 Win32 详情。
+- 主窗口状态行在非 Monitoring 时直接显示失败原因（截断到 42 字），不再只有 `Stopped`。
+- `fanctl doctor` 在 inpoutx64 不可用时同时报告 PawnIO 状态，一次看清缺哪个驱动。
+
+### Added
+
+- 安装器安装完成后检查 `PawnIO` / `inpoutx64` 服务是否存在：缺失时图形安装器弹窗、`--silent` 输出警告。
+- 3 条 `DriverProbe.WaitUntil` 单测（注入探测函数，不需要硬件）。
+
+### Changed
+
+- 版本 0.3.6；`build/publish.ps1` 默认版本同步。
+- 文档：README 新增「环境要求」（含 inpoutx64 安装步骤）、DEVELOPMENT 环境表按重装后的实机更新、PITFALLS 新增 P-16。
+
 ## [0.3.4] - 2026-12-08
 
 ### Added

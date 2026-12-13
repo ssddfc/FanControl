@@ -116,3 +116,25 @@
   2. UI 输入非可编码值时自动吸附到最近值，并在 PL 卡提示“只支持 1/2/4/8/16 s”；
   3. `ConfigDraftComposer` 与 `fanctl pl set/lock` 直接拒绝，并提示最接近值；新增 2 条测试。
 - **证据**：2026-12-08 配置为 12 s、锁定日志打印 12 s、硬件回读 8 s；0.3.1 修复后 `fanctl pl set --pl-seconds 12` 退出 64 并提示“最接近的是 8 s”。
+
+## P-16 · S0 · 重装系统后缺 inpoutx64，引擎“静默 Stopped”
+
+- **症状**：重装 Windows 后装好 FanControl，双击图标有托盘、有主窗口，但状态卡永远是
+  `状态：Stopped / 方案：未控制 / CPU：- / 风扇：-/- RPM / EC 模式：-`；点「启用风扇控制」提示
+  `启用失败：打不开 inpoutx64：服务未启动（sc start inpoutx64）`。
+- **根因**：
+  1. `inpoutx64` 是 EC 端口后端（ADR-006，PawnIO 白名单不含 0x68/0x6C），而它**不在备份包/安装包里**；
+     重装系统后没人装它，`\\.\inpoutx64` 打开失败，`FanRuntime.Start` 要求 PawnIO + inpoutx64 **同时**成功，因此必然失败。
+  2. 首次启动时 PawnIO 驱动可能**还没装完**（实测差 4 s），那次启动注定失败，而引擎失败后不会自动重试。
+  3. 0.3.5 之前 `StartProfile` 失败只写 `Status`（界面一行字），**不落日志**，所以 `fancontrol-*.log`
+     里只有 driver 的 warn，看不出主因。
+- **做法**（0.3.6）：
+  1. 装 inpoutx64（README「环境要求」），`sc config inpoutx64 start= auto`；
+  2. 托盘启动前 `DriverProbe.WaitUntilReady` 等驱动（服务没装则立即返回，不空等）；
+  3. `RuntimeController.StartProfile` 失败写 `FileLog.Warn("control", "引擎启动失败：" + error)`（带错误码与 Win32 详情）；
+  4. 主窗口状态行在非 Monitoring 时直接显示原因，不再只有 `Stopped`；
+  5. 安装器装完检查 `HKLM\SYSTEM\CurrentControlSet\Services\{PawnIO,inpoutx64}`，缺失时弹窗/静默输警告；
+  6. 新增 3 条 `DriverProbe.WaitUntil` 单测（注入探测函数，不碰硬件）。
+- **证据**：2026-12-14 重装系统（01:23）后 03:15:31 首次启动，`startup.log`
+  `引擎启动 打不开 PawnIO 设备：驱动未安装或未启动`（PawnIO 03:15:35 才装）；`fancontrol-20261214.log`
+  多条 `inpoutx64 服务未运行，尝试 sc start`；`sc query inpoutx64` → `FAILED 1060`（服务不存在）。

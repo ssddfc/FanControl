@@ -1,16 +1,21 @@
 # DEVELOPMENT — 环境与工作流
 
-> 重要级：S2。最后核对：2026-12-08 · v0.2.1
+> 重要级：S2。最后核对：2026-12-14 · v0.3.6
 
 ## 1. 环境
 
 | 组件 | 位置/版本 |
 |---|---|
-| .NET SDK | `%LOCALAPPDATA%\Microsoft\dotnet`，10.0.404 |
-| `dotnet` 命令 | ⚠️ PATH 里的是 `C:\Program Files\dotnet`（无 SDK），见 PITFALLS P-01 |
-| Git | `C:\Program Files\Git\cmd\git.exe`（2.56.1，未入 PATH） |
-| PawnIO | **2.2.0，服务 Running，启动类型 Automatic**；`tools\install-pawnio.cmd` 可重装 |
-| inpoutx64 | **服务 Running，启动类型 Automatic**（EC 端口后端）；默认 DEMAND_START，见 P-13 |
+| .NET SDK | `C:\Program Files\dotnet`，**10.0.405**（2026-12-14 重装系统后安装；`global.json` 要求 10.0.404，`rollForward: latestFeature` 命中 10.0.405） |
+| 桌面运行时 | 同目录 `shared\Microsoft.WindowsDesktop.App\10.0.16`（运行已发布程序所需） |
+| Git | `C:\Program Files\Git\cmd\git.exe`（2.56.1，**未入 PATH**，用全路径） |
+| GitHub 代理 | 本机 `http://127.0.0.1:7899`；`git config --local http.proxy` 已设，`ls-remote` 已验证 |
+| PawnIO | 2.2.0，服务 Running，启动类型 **Manual（DEMAND_START）**；`tools\install-pawnio.cmd` 可重装 |
+| inpoutx64 | **未安装**（2026-12-14 重装系统后缺失，见 P-16）；装法见 README「环境要求」 |
+
+> 重装系统后 `%LOCALAPPDATA%\Microsoft\dotnet` 那套 SDK 已不存在；`verify.ps1` 会依次找
+> `DOTNET_EXE` → `%LOCALAPPDATA%\Microsoft\dotnet` → `C:\Program Files\dotnet`，只要 `sdk\` 与
+> `dotnet.exe` 同级即可（P-01 仍适用：PATH 里的 `dotnet` 未必带 SDK）。
 
 ## 2. 日常命令
 

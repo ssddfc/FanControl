@@ -17,6 +17,26 @@ MECHREVO 星耀14（P916F-PTL，Intel PTL）的**风扇调速 + PL 功耗墙**�
 - 参与贡献：[CONTRIBUTING.md](CONTRIBUTING.md) · 安全报告：[SECURITY.md](SECURITY.md) · 行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - 架构 / 决策 / 踩坑：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/PITFALLS.md](docs/PITFALLS.md)
 
+## 环境要求
+
+| 组件 | 作用 | 说明 |
+|---|---|---|
+| .NET 10 桌面运行时 | 运行（framework-dependent 发布） | 只装运行时即可；自己编译需 **.NET 10 SDK** |
+| [PawnIO](https://github.com/namazso/PawnIO) 2.x | CPU 温度、PL 功耗墙（MSR） | `tools\install-pawnio.cmd`，需要管理员 |
+| inpoutx64 | EC 端口读写 → **风扇控制** | 安装包**不携带**，需单独安装，见下 |
+| 管理员权限 | 打开两个内核驱动设备 | 主程序 manifest 为 `requireAdministrator`，每次启动过 UAC |
+
+inpoutx64（EC 端口后端）需从 <https://www.highrez.co.uk/downloads/inpout32/> 下载 InpOutBinaries，
+解压后以管理员运行 `Win32\InstallDriver.exe`（64 位系统也用它），然后确认服务存在并设为自动启动：
+
+```powershell
+sc query inpoutx64
+sc config inpoutx64 start= auto
+```
+
+缺任一驱动时程序仍能启动，但引擎不会接管（状态显示 `Stopped` 并给出原因），
+详见 [docs/PITFALLS.md](docs/PITFALLS.md) P-16。
+
 ## 支持机型与免责声明
 
 **仅支持 MECHREVO 星耀14（P916F-PTL，SMBIOS `XINGYAO Series`）。** EC 命令与风扇寄存器是机型相关的，换机型使用可能写错寄存器，导致风扇异常、过热甚至硬件风险。
