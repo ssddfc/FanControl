@@ -9,6 +9,8 @@
 - 引擎启动失败原因不落日志：现在写 `fancontrol-*.log`，带错误码与 Win32 详情。
 - 主窗口状态行在非 Monitoring 时直接显示失败原因（截断到 42 字），不再只有 `Stopped`。
 - `fanctl doctor` 在 inpoutx64 不可用时同时报告 PawnIO 状态，一次看清缺哪个驱动。
+- 静默卸载（`FanControlUninstall.exe --silent-uninstall`）从安装目录直接运行时残留卸载器与目录：
+  现在卸载后若目录仍在，交给 `cmd rmdir` 在进程退出后删除。
 
 ### Added
 

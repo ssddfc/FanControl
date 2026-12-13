@@ -232,6 +232,14 @@ internal static class Installer
 
         report("删除安装目录…");
         DeleteDirectory(target);
+
+        // 从安装目录里直接跑卸载器（`FanControlUninstall.exe --silent-uninstall`）时，
+        // 正在运行的 exe 删不掉自己，目录会残留一个卸载器；交给 cmd 在退出后删。
+        if (Directory.Exists(target))
+        {
+            ScheduleDirectoryDelete(target);
+        }
+
         report("卸载完成。用户配置与日志保留在 %APPDATA%\\FanControl。");
     }
 
@@ -368,6 +376,23 @@ internal static class Installer
         catch
         {
             // 忽略
+        }
+    }
+
+    private static void ScheduleDirectoryDelete(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(
+                "cmd.exe", $"/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q \"{path}\"")
+            {
+                CreateNoWindow = true,
+                UseShellExecute = false,
+            });
+        }
+        catch
+        {
+            // 删不掉就留着，不影响卸载结果
         }
     }
 
