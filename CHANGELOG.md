@@ -71,6 +71,8 @@
 
 ### Added
 
+- 只读 EC 电池探测脚本 `tools\ec-battery-probe.ps1`（+ `.cmd`）：ACPI EC 0x80 读 RAM（支持 PM2 0x6C/0x68、
+  ACPI 0x66/0x62 两个接口、可 dump 区间），不写任何 EC；用于电池充电上限的可行性确认（PITFALLS P-17）。
 - 机型校验：写入前读取 SMBIOS `SystemProductName`，只接受 `XINGYAO` / `P916F` / `MECHREVO`；不匹配时拒绝接管（只读诊断不受影响），可用 `FANCONTROL_ALLOW_UNSUPPORTED=1` 强制放行。新增 2 条测试。
 - 图形安装器 `FanControl-Setup-<version>.exe`：内嵌 payload，双击安装（UAC → 选项 → 进度 → 完成）；写入 Program Files、ACL 硬化、登录/开机任务、桌面与开始菜单快捷方式，并在“设置 → 应用”注册卸载项。卸载器恢复固件自动后清理文件/任务/注册表/快捷方式，用户配置与日志保留。
 - 静默模式 `--silent` / `--silent-uninstall`；`build/make-setup.ps1` 一键打包。

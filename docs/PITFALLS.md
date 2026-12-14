@@ -138,3 +138,24 @@
 - **证据**：2026-12-14 重装系统（01:23）后 03:15:31 首次启动，`startup.log`
   `引擎启动 打不开 PawnIO 设备：驱动未安装或未启动`（PawnIO 03:15:35 才装）；`fancontrol-20261214.log`
   多条 `inpoutx64 服务未运行，尝试 sc start`；`sc query inpoutx64` → `FAILED 1060`（服务不存在）。
+
+## P-17 · S1 · EC 充电上限：标准 0x80 读 EC RAM 这条路本机不通（待定位真实通道）
+
+- **症状**：`tools\ec-battery-probe.ps1` 只读探测（ACPI EC 命令 0x80）——PM2 接口（0x6C/0x68）对任何地址
+  都返回 0（0x0000–0x00FF、0x0700–0x0800 全是 0）；ACPI EC 接口（0x66/0x62）写 0x80 后等不到 OBF，
+  状态恒 0x00（查询命令 0x84 后状态变成 0x08）。
+- **背景（查证，非本机实测）**：机械革命同门机型（无界14X）的充电上限是 EC RAM `0x07B9`（60–100）
+  加 `0x07C3`/`0x0742` 门控，Linux 下通过 ACPI 方法 `\_SB.INOU.ECRR/ECRW` 访问（Uniwill 文档：
+  `INOU0000` 设备的 EC RAM 字节读写，地址 ≤0xFFF）；另一条 Windows 路径是 Uniwill WMI 类
+  `AcpiTest_MULong.GetSetULong(Data)`（`Data` = 地址(16) | 数据(16) | 操作(0x0100 读/0x0000 写)<<32）。
+- **本机现状**：PnP 里**没有** `INOU0000`，`root\wmi` 里**没有** `AcpiTest_MULong`；只有通用
+  `ACPI\PNP0C14\HWMI`（`OemWMIMethod` 实例 `HWMI_0/_1`，方法 `OemWMIfun/OemWMIfunEx`），
+  没有厂商 MOF 类。也就是说本机是另一套 EC/ACPI 接口，不能照搬同门机型的偏移量或 WMI 通道。
+- **结论**：**不要**在确认通道前写 `0x07B9`/`0x07C3`。
+- **下一步**：
+  1. 找到本机 ControlCenter（或它的内核驱动/服务），观察它如何设置充电上限（`HWMI` 的 `_WED` 调用 / 私有 EC 命令）；
+  2. 取 DSDT 里 `HWMI` 设备与相关 `_WED`/`_WDG` 的方法编号和参数；
+  3. 通道确认后再实现写路径，先只读回读，再写，写后回读比对，并提供一键恢复 100%。
+- **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
+  （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
+  `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。
