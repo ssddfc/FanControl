@@ -12,7 +12,7 @@ internal sealed partial class MainForm
         _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _root.Padding = Padding.Empty;
 
-        foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _logCard })
+        foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _batteryCard, _logCard })
         {
             card.Dock = DockStyle.Fill;
             card.Margin = new Padding(LogicalToDeviceUnits(6));
@@ -20,10 +20,11 @@ internal sealed partial class MainForm
 
         _wideBody.Dock = DockStyle.Fill;
         _wideBody.ColumnCount = 2;
-        _wideBody.RowCount = 1;
+        _wideBody.RowCount = 2;
         _wideBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36));
         _wideBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64));
         _wideBody.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _wideBody.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(112)));
 
         _leftStack.Dock = DockStyle.Fill;
         _leftStack.ColumnCount = 1;
@@ -35,9 +36,9 @@ internal sealed partial class MainForm
 
         _narrowBody.Dock = DockStyle.Fill;
         _narrowBody.ColumnCount = 1;
-        _narrowBody.RowCount = 4;
+        _narrowBody.RowCount = 5;
         _narrowBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 5; i++)
         {
             _narrowBody.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         }
@@ -80,14 +81,17 @@ internal sealed partial class MainForm
             _leftStack.Controls.Add(_powerCard, 0, 1);
             _leftStack.Controls.Add(_logCard, 0, 2);
             _wideBody.Controls.Add(_leftStack, 0, 0);
+            _wideBody.SetRowSpan(_leftStack, 2);
             _wideBody.Controls.Add(_curveCard, 1, 0);
+            _wideBody.Controls.Add(_batteryCard, 1, 1);
         }
         else
         {
             _narrowBody.Controls.Add(_statusCard, 0, 0);
             _narrowBody.Controls.Add(_curveCard, 0, 1);
             _narrowBody.Controls.Add(_powerCard, 0, 2);
-            _narrowBody.Controls.Add(_logCard, 0, 3);
+            _narrowBody.Controls.Add(_batteryCard, 0, 3);
+            _narrowBody.Controls.Add(_logCard, 0, 4);
         }
 
         if (wide)
@@ -101,7 +105,7 @@ internal sealed partial class MainForm
             _content.Dock = DockStyle.Fill;
             _content.AutoSize = false;
             _content.AutoSizeMode = AutoSizeMode.GrowOnly;
-            foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _logCard })
+            foreach (Control card in new Control[] { _statusCard, _curveCard, _powerCard, _batteryCard, _logCard })
             {
                 card.MinimumSize = Size.Empty;
             }
@@ -119,6 +123,7 @@ internal sealed partial class MainForm
             _statusCard.MinimumSize = new Size(0, LogicalToDeviceUnits(180));
             _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(300));
             _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(212));
+            _batteryCard.MinimumSize = new Size(0, LogicalToDeviceUnits(112));
             _logCard.MinimumSize = new Size(0, LogicalToDeviceUnits(150));
         }
 

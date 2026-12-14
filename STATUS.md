@@ -1,10 +1,14 @@
 # STATUS
 
 更新时间：2026-12-14 04:00
-阶段：**v0.3.7：安装测试修复完成；PL1 上限（38 W）收敛为单一来源并加测试锁定**
+阶段：**v0.4.2：新增电池充电上限（PM2 F1/F2/F3，80–100% 可调，本机 80% 已实测）**
 
 ## 已完成
 
+- **电池充电上限（2026-12-14，v0.4.2）**：同主板项目 `kylecug/xingyao-perf` 的 PM2 协议线索落地——`EcController.Battery.cs`
+  新增 `F1 12/13/14` 读、`F1 10→F3→F2→F1 11` 写（回显+回读校验、失败回滚），`BatteryChargeRules` 限 80–100%，
+  `fanctl battery show|set|off`、主窗口卡片、配置落盘、启动重放；本机 BIOS 1.00 实测写入 80% 回读 `1/80/100`。
+  `verify.ps1` → **117 PASS / 0 FAIL / 3 SKIP**（新增 9 条电池测试）。
 - **PL1 上限收敛（2026-12-14，v0.3.7）**：需求「PL1 最高 38 W」原本已由 `PowerLimitRules.MaxPl1 = 38` 与 CLI 校验执行，
   但 UI 里有 `2/38/5/50/1/16` 字面量（含 `Math.Clamp(..., 2, 38)`）；现统一引用规则常量，并加 2 条测试锁死边界
   （`PowerLimit_Pl1UpperBound_Is38Watts`、`Ui_PowerInputs_UsePowerLimitRulesBounds`）。`verify.ps1` → **108 PASS / 0 FAIL**。
@@ -43,12 +47,10 @@
 3. **声学不可用**（P-09），停转/脉冲判定以 EC 转速为准。
 4. **inpoutx64 仍是 EC 后端**；自写 PawnIO 模块源码就绪（`src/PawnIoModules/MechrevoPTLEC.p`），待上游签名。
 5. ~~登录触发待重启复核~~ **已验证通过**（21:22 重启：15 s 触发、19.7 s Main、24.5 s 首次下发）。
-6. **电池充电上限（P-17，暂不实现）**：只读探测已完成（`tools\ec-battery-probe.ps1`）——标准 0x80 读不到 EC RAM，
-   ACPI EC 接口（0x62/0x66）无响应；同门机型的 `INOU0000`/`AcpiTest_MULong` 本机不存在。
-   本机 ControlCenter **没有充电上限选项**（用户确认），厂商通道排除。
-   **2026-12-14 新线索**：同主板项目 `kylecug/xingyao-perf` 已在 BIOS 1.01 验证 PM2 厂商命令
-   `F1 12/13/14` 读、`F1 10`→`F3 upper`→`F2 lower`→`F1 11` 写，设 80% 实测停充并跨重启保持；
-   下一步先本机只读确认，再决定实现 80–100 可调。
+6. **电池充电上限（v0.4.2 已实现，P-17）**：PM2 厂商命令 `F1 12/13/14` 读、`F1 10`→`F3 100`→`F2 <limit>`→`F1 11` 写；
+   本机 BIOS 1.00 实测：读 `0/0/0` → 写 80% → 回读 `enabled=1 lower=80 upper=100`。范围 80–100%（100=关闭）；
+   CLI `fanctl battery show|set|off` + 主窗口「电池充电上限」卡片；配置 `batteryCharge`；托盘启动重放。
+   待观察：插电后是否精确停在 80%（EC 行为，需用户插电确认）、60% / 关闭路径、长时间保持。
 
 ## 下一步
 
@@ -57,7 +59,7 @@
 3. 自写 PawnIO EC 模块签名后替换 inpoutx64（ADR-006 长期项）。
 4. v0.2.1 验收：按 `docs/TESTING.md §4` 跑硬件清单；通过后进入下一阶段（PawnIO 模块签名后替换 inpoutx64）。
 5. 需要声学判定时改用 WASAPI raw 模式（P-09）。
-6. （可选，待决定）电池充电上限：见 P-17，需 DSDT/EC 级逆向，风险高。
+6. 电池充电上限已实现（v0.4.2）；待验证插电停在设定值、关机重启后保持（EC 自身持久化）。
 
 ## 校验命令
 

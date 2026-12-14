@@ -40,6 +40,8 @@ internal sealed record CliOptions
 
     public int PlSeconds { get; init; } = 8;
 
+    public int LimitPercent { get; init; } = 80;
+
     public string Values { get; init; } = "30,60,90,120,150,180,193";
 
     public int StallFrom { get; init; } = 3000;
@@ -85,6 +87,7 @@ internal sealed record CliOptions
         double pl1 = 30;
         double pl2 = 38;
         int plSeconds = 8;
+        int limitPercent = 80;
         bool confirmed = args.Contains("--yes");
         string values = "30,60,90,120,150,180,193";
         for (int i = 0; i < args.Length - 1; i++)
@@ -154,6 +157,11 @@ internal sealed record CliOptions
                 plSeconds = parsedPlSeconds;
             }
 
+            if (args[i] == "--limit" && int.TryParse(args[i + 1], out int parsedLimit))
+            {
+                limitPercent = parsedLimit;
+            }
+
             if (args[i] == "--device" && int.TryParse(args[i + 1], out int parsedDevice))
             {
                 micDevice = parsedDevice;
@@ -209,6 +217,7 @@ internal sealed record CliOptions
             Pl1 = pl1,
             Pl2 = pl2,
             PlSeconds = plSeconds,
+            LimitPercent = limitPercent,
             Values = values,
             StallFrom = stallFrom,
             StallTo = stallTo,

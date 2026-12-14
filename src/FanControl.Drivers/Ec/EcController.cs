@@ -23,6 +23,9 @@ public sealed partial class EcController
     private readonly IPortIo _io;
     private readonly IClock _clock;
 
+    /// <summary>同一进程内的 EC 客户端（风扇引擎 / 电池阈值）共用这把锁，避免命令交错。</summary>
+    private static readonly object EcGate = new();
+
     public EcController(IPortIo io, IClock clock)
     {
         _io = io;
@@ -161,6 +164,14 @@ public sealed partial class EcController
     }
 
     private Result<byte> Exchange(byte command, byte parameter, bool expectsResponse)
+    {
+        lock (EcGate)
+        {
+            return ExchangeCore(command, parameter, expectsResponse);
+        }
+    }
+
+    private Result<byte> ExchangeCore(byte command, byte parameter, bool expectsResponse)
     {
         Result<Unit> ready = WaitFor(StatusIbf, 0x00, "等待 EC 输入空闲");
         if (!ready.IsOk)

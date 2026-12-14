@@ -151,6 +151,7 @@ internal static class Program
         Log(
             $"引擎启动 {(started ? "OK" : runtime.Status)} bootMs={Environment.TickCount64} " +
             $"startupMs={StartupWatch.ElapsedMilliseconds}");
+        runtime.EnsureBatteryCharge();
 
         ApplicationConfiguration.Initialize();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

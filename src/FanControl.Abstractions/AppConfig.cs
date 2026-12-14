@@ -58,6 +58,14 @@ public sealed record PowerLimitSettingsConfig
     public PowerLimit ToPowerLimit() => new(Pl1Watts, Pl2Watts, DurationSeconds);
 }
 
+/// <summary>电池充电上限设置：Enabled 时把停止充电阈值设为 LimitPercent（80–100%，100=不限制）。</summary>
+public sealed record BatteryChargeSettingsConfig
+{
+    public bool Enabled { get; init; }
+
+    public int LimitPercent { get; init; } = 80;
+}
+
 /// <summary>应用配置，JSON 持久化到 %APPDATA%\FanControl\config.json。</summary>
 public sealed record AppConfig
 {
@@ -71,6 +79,9 @@ public sealed record AppConfig
 
     /// <summary>PL 设定与锁定状态；旧配置没有该字段时默认为未锁定。</summary>
     public PowerLimitSettingsConfig PowerLimit { get; init; } = new();
+
+    /// <summary>电池充电上限；旧配置没有该字段时默认为关闭。</summary>
+    public BatteryChargeSettingsConfig BatteryCharge { get; init; } = new();
 
     /// <summary>新建曲线方案的默认点（与内置“平衡”一致）。</summary>
     public static List<FanCurvePointConfig> CreateDefaultCurve() => new()

@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.2] - 2026-12-14
+
+### Added
+
+- 电池充电上限（80–100%，可调）：`fanctl battery show | set --limit <N> [--yes] | off [--yes]`，以及主窗口
+  「电池充电上限」卡片（启用开关 + 数值 + 应用 + EC 回读状态）。协议为 PM2 厂商命令 `F1 12/13/14` 读、
+  `F1 10 → F3 100 → F2 <limit> → F1 11` 写（`docs/HARDWARE.md §9`），写入 80% 本机实测回读
+  `enabled=1 lower=80 upper=100`。`BatteryChargeRules` 校验 80–100；写入失败尽力回滚；写后回读比对。
+- 电池充电上限写入 EC（`EcController.Battery.cs`，与风扇共用端口与进程内互斥 `EcGate`）；托盘启动时按配置重放一次。
+- 配置 `batteryCharge { enabled, limitPercent }`（旧配置缺字段=关闭）；`fanctl battery` 与 UI 都会落盘。
+- 新增错误码 FC-6001/6002/6003/6004（EC 读取异常 / 回显不一致 / 回读不一致 / 参数越界）。
+- 9 条电池测试（规则 + FakePortIo 模拟 EC 协议）。
+
+### Changed
+
+- 版本 0.4.2；`build/publish.ps1` 默认版本同步。
+- 文档：HARDWARE §9、SAFETY §6、OBSERVABILITY 错误码、PITFALLS P-17 更新。
+
 ## [0.3.7] - 2026-12-14
 
 ### Changed

@@ -165,6 +165,9 @@
   → `F2 <lower>` → `F1 11` 启用（F2/F3 有回显校验）。实测设 80% 充到 79% 停充、关机重启后保持。
   来源标注为 `clmslgs/open-revo` `ptl_pmc.rs`（PR #166，BIOS 1.00）。
   下一步：先在本机只读 `F1 12/13/14` 确认，再实现 80–100 可调 + 一键恢复 100。
+- **2026-12-14 本机已实现并实测**：本机（BIOS 1.00）只读 `enabled=0 lower=0 upper=0`；写入 80% 后回读
+  `enabled=1 lower=80 upper=100`（`fanctl battery set --limit 80 --yes`）。实现见 HARDWARE.md §9、
+  `EcController.Battery.cs`、`BatteryChargeRules`；`fanctl battery show|set|off` 与主窗口「电池充电上限」卡片。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。

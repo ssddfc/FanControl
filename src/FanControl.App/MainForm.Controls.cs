@@ -33,12 +33,19 @@ internal sealed partial class MainForm
     private readonly Label _plState = new();
     private readonly Label _plWatchdog = new();
 
+    private readonly CardPanel _batteryCard = new();
+    private readonly CheckBox _batteryEnabled = new();
+    private readonly NumericUpDown _batteryPercent = new();
+    private readonly Button _batteryApply = new();
+    private readonly Label _batteryState = new();
+
     private readonly CardPanel _logCard = new();
     private readonly ListBox _logList = new();
 
     private bool _updatingProfiles;
     private bool _syncingProfile;
     private bool _syncingPower;
+    private bool _syncingBattery;
     private bool _powerBusy;
     private bool _applying;
     private bool _dirty;

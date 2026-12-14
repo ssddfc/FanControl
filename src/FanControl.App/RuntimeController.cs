@@ -2,6 +2,7 @@ using FanControl.Abstractions;
 using FanControl.Domain;
 using FanControl.Drivers;
 using FanControl.Drivers.Config;
+using FanControl.Drivers.Ec;
 using FanControl.Drivers.Logging;
 using FanControl.Engine;
 using FanControl.Host;
@@ -188,6 +189,93 @@ internal sealed class RuntimeController : IDisposable
         _runtime?.Dispose();
         _runtime = null;
         ActiveProfile = null;
+    }
+
+    /// <summary>只读读取 EC 中的电池充电阈值（docs/HARDWARE.md §9），不写任何东西。</summary>
+    public Result<BatteryChargeState> ReadBatteryCharge()
+    {
+        Result<InpOutClient> port = InpOutClient.Open();
+        if (!port.IsOk)
+        {
+            return Result<BatteryChargeState>.Fail(port.Error!);
+        }
+
+        using InpOutClient client = port.Value;
+        EcController ec = new(new InpOutPortIo(client), new SystemClock());
+        Result<Unit> init = ec.Initialize();
+        if (!init.IsOk)
+        {
+            return Result<BatteryChargeState>.Fail(init.Error!);
+        }
+
+        return ec.ReadBatteryLimit();
+    }
+
+    /// <summary>应用/关闭电池充电上限；成功后写回配置，硬件失败时配置不变。</summary>
+    public (bool Ok, string Message) ApplyBatteryCharge(bool enabled, int percent)
+    {
+        if (!BatteryChargeRules.TryValidate(percent, out string? error))
+        {
+            return (false, "参数非法：" + error);
+        }
+
+        Result<InpOutClient> port = InpOutClient.Open();
+        if (!port.IsOk)
+        {
+            FileLog.Warn("battery", "EC 不可用：" + port.Error);
+            return (false, "EC 不可用：" + port.Error);
+        }
+
+        using InpOutClient client = port.Value;
+        EcController ec = new(new InpOutPortIo(client), new SystemClock());
+        Result<Unit> init = ec.Initialize();
+        if (!init.IsOk)
+        {
+            return (false, "EC 初始化失败：" + init.Error);
+        }
+
+        Result<Unit> applied = enabled ? ec.SetBatteryLimit(percent) : ec.DisableBatteryLimit();
+        if (!applied.IsOk)
+        {
+            FileLog.Warn("battery", "写入失败：" + applied.Error);
+            return (false, "写入失败：" + applied.Error);
+        }
+
+        AppConfig updated = Config with
+        {
+            BatteryCharge = new BatteryChargeSettingsConfig
+            {
+                Enabled = enabled,
+                LimitPercent = enabled ? percent : Config.BatteryCharge.LimitPercent,
+            },
+        };
+
+        Result<Unit> save = _store.Save(updated);
+        if (!save.IsOk)
+        {
+            return (true, "已写入 EC，但保存配置失败：" + save.Error);
+        }
+
+        Config = updated;
+        FileLog.Info("battery", enabled
+            ? $"电池充电上限已设为 {percent}%（EC enabled=1 lower={percent} upper=100）"
+            : "已关闭电池充电上限（EC enabled=0，阈值 0/0/0）");
+        return (true, enabled ? $"电池充电上限已设为 {percent}%" : "已关闭电池充电上限，恢复满充");
+    }
+
+    /// <summary>启动时按配置重放一次上限（EC 通常会保持，但仍回读确认）。</summary>
+    public void EnsureBatteryCharge()
+    {
+        if (!Config.BatteryCharge.Enabled)
+        {
+            return;
+        }
+
+        (bool ok, string message) = ApplyBatteryCharge(true, Config.BatteryCharge.LimitPercent);
+        if (!ok)
+        {
+            FileLog.Warn("battery", "启动重放失败：" + message);
+        }
     }
 
     public void Dispose()

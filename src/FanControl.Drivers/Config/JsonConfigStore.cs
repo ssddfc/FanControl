@@ -185,6 +185,21 @@ public sealed class JsonConfigStore
             return "powerLimit: " + powerError;
         }
 
+        return ValidateBattery(config.BatteryCharge);
+    }
+
+    private static string? ValidateBattery(BatteryChargeSettingsConfig? battery)
+    {
+        if (battery is null)
+        {
+            return "batteryCharge 不能为 null";
+        }
+
+        if (battery.Enabled && !BatteryChargeRules.TryValidate(battery.LimitPercent, out string? error))
+        {
+            return "batteryCharge: " + error;
+        }
+
         return null;
     }
 }

@@ -43,6 +43,7 @@ internal sealed partial class MainForm : Form
         BuildStatusCard();
         BuildCurveCard();
         BuildPowerCard();
+        BuildBatteryCard();
         BuildLogCard();
         BuildLayout();
 
@@ -66,6 +67,7 @@ internal sealed partial class MainForm : Form
         base.OnShown(e);
         ApplyBreakpoint(force: true);
         CenterOnWorkingArea();
+        RefreshBatteryState("当前");
     }
 
     /// <summary>按当前窗口实际尺寸重新居中；高 DPI 下 StartPosition 会按缩放前的尺寸算，导致窗口偏出屏幕。</summary>

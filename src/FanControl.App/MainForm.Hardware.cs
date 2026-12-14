@@ -107,6 +107,9 @@ internal sealed partial class MainForm
         _plSeconds.Enabled = idle;
         _plLock.Enabled = idle;
         _plRead.Enabled = idle;
+        _batteryEnabled.Enabled = idle;
+        _batteryPercent.Enabled = idle && _batteryEnabled.Checked;
+        _batteryApply.Enabled = idle;
         _applyAllButton.Enabled = idle && _dirty;
         _revertAllButton.Enabled = idle && _dirty;
     }
