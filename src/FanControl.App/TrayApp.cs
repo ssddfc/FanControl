@@ -133,7 +133,12 @@ internal sealed class TrayApp : IDisposable
             ToolStripMenuItem item = new(text) { Tag = id };
             item.Click += (_, _) =>
             {
-                _runtime.StartProfile(id);
+                (bool ok, string message) = _runtime.ApplyProfileBundle(id);
+                if (!ok)
+                {
+                    _icon.ShowBalloonTip(3000, "FanControl", message, ToolTipIcon.Warning);
+                }
+
                 Refresh();
             };
             _profilesItem.DropDownItems.Add(item);

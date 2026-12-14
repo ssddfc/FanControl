@@ -13,21 +13,28 @@ internal sealed partial class MainForm
         SystemSnapshot snapshot = _runtime.Snapshot;
         string state = snapshot.State.ToString();
         string profile = _runtime.ActiveProfile is { } activeId
-            ? _config.Profiles.FirstOrDefault(p => p.Id == activeId)?.Name ?? activeId
+            ? _config.FindProfile(activeId)?.Name ?? activeId
             : "未控制";
 
-        // 托盘/其它入口切换了方案时同步编辑器（有草稿时不覆盖）。
-        if (!_dirty
+        // 托盘/其它入口切换了方案时同步编辑器与字段（有草稿时不覆盖）；
+        // 只在运行中的方案真的变了才同步，避免把用户在右上角选择的编辑对象改回去。
+        string? runtimeActive = _runtime.ActiveProfile;
+        bool runtimeChanged = runtimeActive != _lastRuntimeActive;
+        _lastRuntimeActive = runtimeActive;
+        if (runtimeChanged
+            && !_dirty
             && !_applying
             && !_powerBusy
-            && _runtime.ActiveProfile is { } activeProfile
+            && runtimeActive is { } activeProfile
             && activeProfile != _editingProfile)
         {
             _editingProfile = activeProfile;
             RefreshProfileCombo();
             LoadProfileIntoEditor(activeProfile);
             LoadPlFieldsFromConfig();
+            LoadBatteryFieldsFromConfig();
             UpdateDirtyUi();
+            UpdateInteractive();
             AddLog("已同步运行中的方案：" + CurrentProfileName());
         }
 

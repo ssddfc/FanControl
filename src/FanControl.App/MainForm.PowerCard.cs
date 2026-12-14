@@ -64,11 +64,12 @@ internal sealed partial class MainForm
         _powerCard.Padding = new Padding(LogicalToDeviceUnits(18));
         _powerCard.Controls.Add(layout);
 
-        _pl1.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
-        _pl2.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
+        PowerLimitSettingsConfig initial = EditingPower;
+        _pl1.Value = (decimal)Math.Clamp(initial.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
+        _pl2.Value = (decimal)Math.Clamp(initial.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
         _plSeconds.Value = Math.Clamp(
-            _config.PowerLimit.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
-        _plLock.Checked = _config.PowerLimit.Locked;
+            initial.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
+        _plLock.Checked = initial.Locked;
 
         // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用全部」。
         _pl1.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();

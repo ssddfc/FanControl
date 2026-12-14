@@ -97,9 +97,21 @@
 - **日期**：2026-12-08
 - **背景**：曲线卡与 PL 卡各自有「应用」，模式下拉只切换编辑器不切换控制；用户看到“曲线已应用、PL 没应用”“切了模式风扇不变”的半套状态。
 - **决定**：
-  - 曲线/固定转速/PL 字段都只是草稿；顶部「应用全部」一次校验（`ConfigDraftComposer`）、一次保存，再后台依次写 PL、按需重启/启动风扇控制。
-  - 运行中切换方案下拉立即后台 `StartProfile`；未启用时只把选择写回配置。切换/打开方案管理前若有草稿需确认丢弃。
+  - 曲线/固定转速/PL/电池字段都只是草稿；右上角「应用全部」一次校验（`ConfigDraftComposer`）、一次保存，再后台依次写 PL、写/关电池上限、按需重启/启动风扇控制。
+  - 方案下拉只切换编辑对象（载入整套方案内容，不立即写硬件）；切换/打开方案管理前若有草稿需确认丢弃。
   - 「启用风扇控制」无草稿时直接后台启停；有草稿时询问是否先应用。按钮状态始终以 `RuntimeController.ActiveProfile` 为准。
-  - PL「读取」只回填草稿，不直接写硬件；写硬件只发生在应用/启用。
-- **代价**：应用是单次较长操作（PL + EC 初始化），失败时配置已保存但保留草稿可重试；切换方案会短暂恢复自动再接管。
-- **状态**：已实施；`ConfigDraftComposerTests` 覆盖校验与组装，UI 行为待真机点击验收。
+  - 状态栏「读取」只读取、不写硬件；写硬件只发生在应用/启用/托盘切换方案。
+- **代价**：应用是单次较长操作（PL + 电池 + 风扇），失败时配置已保存但保留草稿可重试。
+- **状态**：已实施；`ConfigDraftComposerTests`、`ProfileContentTests`、`UiApplyTests` 覆盖。
+
+## ADR-011 · 方案 = 风扇 + 功耗 + 电池的完整配置
+
+- **日期**：2026-12-14
+- **背景**：用户希望“方案”是可保存、可自定义名称与内容的完整预设，而不是只包含风扇曲线；切换方案应同时决定功耗墙与电池上限。
+- **决定**：
+  - `FanProfileConfig` 增加可空 `PowerLimit` / `BatteryCharge`；`JsonConfigStore.Load` 调 `AppConfig.NormalizeProfiles()` 把旧配置的全局设置迁入各方案，并把全局字段同步为默认方案的值（兼容旧 CLI/旧读取代码）。
+  - 新代码读取方案设置统一用 `AppConfig.PowerLimitFor(profile)` / `BatteryChargeFor(profile)`；写入通过 `ConfigDraftComposer` / `ProfileEditor.Update` / `WithActiveProfileSettings`，同步更新全局镜像。
+  - `ConfigDraftComposer.Compose` 增加可选电池参数（旧调用不传时保留方案原电池设置）；`ProfileEditor.Add/Update` 支持完整内容与校验（PL：`PowerLimitRules`；电池：`BatteryChargeRules`，越界返回 FC-6004）。
+  - 主窗口「应用全部」是唯一写硬件的 UI 入口（PL + 电池 + 风扇）；托盘切换与启动按方案内容重放。
+- **代价**：旧格式与 `powerLimit`/`batteryCharge` 顶层字段仍需保留；新增方案字段可空带来的回退逻辑集中在 `AppConfig`。
+- **状态**：已实施；`ProfileContentTests`、`ConfigTests`、`UiApplyTests` 覆盖。

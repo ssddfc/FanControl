@@ -92,6 +92,7 @@ internal sealed partial class MainForm
 
         _wide = wide;
         SuspendLayout();
+        ConfigureHeaderLayout(wide);
         _wideBody.Visible = wide;
         _narrowBody.Visible = !wide;
         _wideBody.Controls.Clear();

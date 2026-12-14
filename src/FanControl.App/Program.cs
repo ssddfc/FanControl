@@ -164,9 +164,11 @@ internal static class Program
         };
         Log($"WinForms 初始化完成 startupMs={StartupWatch.ElapsedMilliseconds}");
 
-        if (loaded.Config.PowerLimit.Locked)
+        FanProfileConfig? startupProfile = loaded.Config.FindProfile(loaded.Config.ActiveProfile);
+        PowerLimitSettingsConfig startupPower = loaded.Config.PowerLimitFor(startupProfile);
+        if (startupPower.Locked)
         {
-            Result<Unit> locked = runtime.EnablePowerLimitLock(loaded.Config.PowerLimit.ToPowerLimit());
+            Result<Unit> locked = runtime.EnablePowerLimitLock(startupPower.ToPowerLimit());
             Log("PL 锁定：" + (locked.IsOk ? "已启用" : locked.Error!.ToString()));
         }
 

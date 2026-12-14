@@ -1,7 +1,5 @@
 using FanControl.Abstractions;
 using FanControl.Domain;
-using FanControl.Drivers;
-using FanControl.Engine;
 
 namespace FanControl.App;
 
@@ -18,16 +16,17 @@ internal sealed partial class MainForm
         UpdateDirtyUi();
     }
 
-    /// <summary>顶部应用/撤销的可用状态与提示行；message 非空时显示为红色错误。</summary>
+    /// <summary>应用/撤销的可用状态与右上角提示；message 非空时显示为红色错误。</summary>
     private void UpdateDirtyUi(string? message = null)
     {
         bool idle = !_applying && !_powerBusy;
         _applyAllButton.Enabled = idle && _dirty;
         _revertAllButton.Enabled = idle && _dirty;
+        _dirtyLabel.Visible = _dirty || !string.IsNullOrEmpty(message);
 
         if (_dirty)
         {
-            _dirtyLabel.Text = message ?? "有未应用的修改（风扇控制 + 功耗墙）";
+            _dirtyLabel.Text = message ?? "有未应用修改";
             _dirtyLabel.ForeColor = message is null
                 ? Color.FromArgb(120, 122, 132)
                 : Color.FromArgb(180, 60, 50);
@@ -39,6 +38,7 @@ internal sealed partial class MainForm
         }
     }
 
+    /// <summary>当前方案整套内容的草稿：风扇 + 功耗墙 + 电池。</summary>
     private AppConfig? BuildDraft(out string? error)
     {
         error = null;
@@ -50,7 +50,9 @@ internal sealed partial class MainForm
             (double)_pl1.Value,
             (double)_pl2.Value,
             (int)_plSeconds.Value,
-            _plLock.Checked);
+            _plLock.Checked,
+            _batteryEnabled.Checked,
+            _batterySlider.Value);
 
         if (!composed.IsOk)
         {
@@ -62,7 +64,7 @@ internal sealed partial class MainForm
     }
 
     /// <summary>
-    /// 顶部「应用」：一次提交当前方案（曲线/固定转速）+ PL 设置。
+    /// 右上角「应用」：一次提交当前方案的完整内容（风扇 + 功耗墙 + 电池）。
     /// 配置在 UI 线程写盘，硬件动作放后台；硬件失败时保留草稿可重试。
     /// </summary>
     private void ApplyAllFromUi(bool? enableFanOverride = null)
@@ -88,6 +90,9 @@ internal sealed partial class MainForm
         bool profileChanged = before is null || !ProfileEquals(before, after);
         bool enableFan = enableFanOverride ?? _enableCheck.Checked;
         bool wasActive = _runtime.ActiveProfile == draft.ActiveProfile;
+        BatteryChargeSettingsConfig previousBattery = _config.BatteryChargeFor(before);
+        BatteryChargeSettingsConfig battery = draft.BatteryChargeFor(after);
+        bool writeBattery = battery.Enabled || previousBattery.Enabled;
 
         Result<Unit> saved = PersistConfig(draft);
         if (!saved.IsOk)
@@ -109,8 +114,17 @@ internal sealed partial class MainForm
         string profileId = draft.ActiveProfile;
 
         RunHardware(
-            "正在应用（风扇曲线 + PL）…",
-            () => ApplyDraftHardware(limit, locked, profileId, enableFan, profileChanged, wasActive),
+            "正在应用（风扇 + 功耗 + 电池）…",
+            () => ApplyDraftHardware(
+                limit,
+                locked,
+                battery.Enabled,
+                battery.LimitPercent,
+                writeBattery,
+                profileId,
+                enableFan,
+                profileChanged,
+                wasActive),
             () =>
             {
                 RefreshReadValues(fromApply: true);
@@ -122,13 +136,37 @@ internal sealed partial class MainForm
     private (bool Ok, string Message) ApplyDraftHardware(
         PowerLimit limit,
         bool locked,
+        bool batteryEnabled,
+        int batteryLimitPercent,
+        bool writeBattery,
         string profileId,
         bool enableFan,
         bool profileChanged,
         bool wasActive)
     {
         List<string> notes = new();
-        bool ok = ApplyPowerLimit(limit, locked, notes);
+        bool ok = true;
+
+        (bool powerOk, string powerMessage, PowerLimitState? powerRead) =
+            _runtime.ApplyPowerLimitHardware(limit, locked);
+        notes.Add(powerMessage);
+        ok &= powerOk;
+        if (powerRead is not null)
+        {
+            _lastReadPower = powerRead;
+        }
+
+        if (writeBattery)
+        {
+            (bool batteryOk, string batteryMessage) =
+                _runtime.ApplyBatteryCharge(batteryEnabled, batteryLimitPercent);
+            notes.Add(batteryMessage);
+            ok &= batteryOk;
+        }
+        else
+        {
+            notes.Add("电池上限未启用");
+        }
 
         if (enableFan)
         {
@@ -163,56 +201,6 @@ internal sealed partial class MainForm
         return (ok, string.Join("；", notes));
     }
 
-    private bool ApplyPowerLimit(PowerLimit limit, bool locked, List<string> notes)
-    {
-        if (locked)
-        {
-            Result<Unit> result = _runtime.EnablePowerLimitLock(limit);
-            if (!result.IsOk)
-            {
-                notes.Add("PL 锁定失败：" + result.Error!.Message);
-                return false;
-            }
-
-            PowerLimitWatchdogStatus status = _runtime.PowerLimitStatus;
-            if (status.Pl1Watts is { } pl1 && status.Pl2Watts is { } pl2)
-            {
-                _lastReadPower = new PowerLimitState(pl1, pl2, status.DurationSeconds ?? limit.DurationSeconds);
-            }
-
-            notes.Add($"PL 已写入并锁定（{limit.Pl1Watts:0.#}/{limit.Pl2Watts:0.#} W，{limit.DurationSeconds} s）");
-            return true;
-        }
-
-        _runtime.DisablePowerLimitLock();
-
-        Result<MsrPowerLimit> created = MsrPowerLimit.Create();
-        if (!created.IsOk)
-        {
-            notes.Add("PL 写入失败：" + created.Error!.Message);
-            return false;
-        }
-
-        using MsrPowerLimit power = created.Value;
-        Result<Unit> applied = power.Apply(limit);
-        if (!applied.IsOk)
-        {
-            notes.Add("PL 写入失败：" + applied.Error!.Message);
-            return false;
-        }
-
-        Result<PowerLimitState> state = power.Read();
-        if (!state.IsOk)
-        {
-            notes.Add("PL 已写入，但回读失败：" + state.Error!.Message);
-            return true;
-        }
-
-        _lastReadPower = state.Value;
-        notes.Add($"PL 已写入（{state.Value.Pl1Watts:0.#}/{state.Value.Pl2Watts:0.#} W，{state.Value.DurationSeconds:0.#} s）");
-        return true;
-    }
-
     private void RevertAllFromUi()
     {
         if (_applying || _powerBusy)
@@ -221,11 +209,16 @@ internal sealed partial class MainForm
         }
 
         _config = _runtime.Config;
-        _editingProfile = _runtime.ActiveProfile ?? _config.ActiveProfile;
+        if (_config.FindProfile(_editingProfile) is null)
+        {
+            _editingProfile = _runtime.ActiveProfile ?? _config.ActiveProfile;
+        }
+
         _dirty = false;
         RefreshProfileCombo();
         LoadProfileIntoEditor(_editingProfile);
         LoadPlFieldsFromConfig();
+        LoadBatteryFieldsFromConfig();
         SyncEnableCheckbox();
         UpdateDirtyUi();
         AddLog("已撤销未应用的修改");
@@ -234,7 +227,9 @@ internal sealed partial class MainForm
 
     private static bool ProfileEquals(FanProfileConfig a, FanProfileConfig b)
     {
-        if (a.Kind != b.Kind)
+        if (a.Kind != b.Kind
+            || a.PowerLimit != b.PowerLimit
+            || a.BatteryCharge != b.BatteryCharge)
         {
             return false;
         }

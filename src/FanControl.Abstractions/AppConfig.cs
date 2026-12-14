@@ -17,7 +17,10 @@ public static class ProfileKinds
 /// <summary>曲线点（配置层）。</summary>
 public sealed record FanCurvePointConfig(double Celsius, int Rpm);
 
-/// <summary>一个风扇方案：id + 名称 + 类型；曲线方案用 Curve，固定转速方案用 FixedRpm。</summary>
+/// <summary>
+/// 一个完整方案：风扇（曲线或固定转速）+ 功耗墙 + 电池充电上限。
+/// 旧配置只有名称/类型/曲线时，PowerLimit/BatteryCharge 为 null，由 AppConfig 的全局字段回退。
+/// </summary>
 public sealed record FanProfileConfig(string Id, string Name, List<FanCurvePointConfig> Curve)
 {
     /// <summary>curve 或 fixed；缺省 curve，保证旧配置（无该字段）可直接加载。</summary>
@@ -25,6 +28,12 @@ public sealed record FanProfileConfig(string Id, string Name, List<FanCurvePoint
 
     /// <summary>kind = fixed 时的目标转速（RPM）；曲线方案为 null。</summary>
     public int? FixedRpm { get; init; }
+
+    /// <summary>该方案的功耗墙设置；null = 沿用旧配置的全局 PowerLimit。</summary>
+    public PowerLimitSettingsConfig? PowerLimit { get; init; }
+
+    /// <summary>该方案的电池充电上限设置；null = 沿用旧配置的全局 BatteryCharge。</summary>
+    public BatteryChargeSettingsConfig? BatteryCharge { get; init; }
 }
 
 /// <summary>控制参数（默认值来自实机标定：峰值 7163/6933、下界 1000、限速 800、死区 150）。</summary>
@@ -82,6 +91,74 @@ public sealed record AppConfig
 
     /// <summary>电池充电上限；旧配置没有该字段时默认为关闭。</summary>
     public BatteryChargeSettingsConfig BatteryCharge { get; init; } = new();
+
+    public FanProfileConfig? FindProfile(string id) =>
+        Profiles.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>方案有效功耗设置；旧方案没有该字段时回退到全局。</summary>
+    public PowerLimitSettingsConfig PowerLimitFor(FanProfileConfig? profile) =>
+        profile?.PowerLimit ?? PowerLimit;
+
+    /// <summary>方案有效电池设置；旧方案没有该字段时回退到全局。</summary>
+    public BatteryChargeSettingsConfig BatteryChargeFor(FanProfileConfig? profile) =>
+        profile?.BatteryCharge ?? BatteryCharge;
+
+    /// <summary>
+    /// 旧配置迁移：把全局 PL/电池设置复制给没有这些字段的方案，并让全局字段跟随默认方案。
+    /// 幂等；不修改任何已有方案自己的设置。
+    /// </summary>
+    public AppConfig NormalizeProfiles()
+    {
+        if (Profiles is null || Profiles.Count == 0)
+        {
+            return this;
+        }
+
+        FanProfileConfig active = FindProfile(ActiveProfile) ?? Profiles[0];
+        PowerLimitSettingsConfig activePower = PowerLimitFor(active);
+        BatteryChargeSettingsConfig activeBattery = BatteryChargeFor(active);
+        List<FanProfileConfig> profiles = Profiles
+            .Select(p => p with
+            {
+                PowerLimit = p.PowerLimit ?? activePower,
+                BatteryCharge = p.BatteryCharge ?? activeBattery,
+            })
+            .ToList();
+
+        return this with { Profiles = profiles, PowerLimit = activePower, BatteryCharge = activeBattery };
+    }
+
+    /// <summary>更新默认方案的功耗/电池设置，并同步旧版全局镜像字段（CLI 使用）。</summary>
+    public AppConfig WithActiveProfileSettings(
+        PowerLimitSettingsConfig? power = null,
+        BatteryChargeSettingsConfig? battery = null)
+    {
+        FanProfileConfig? active = FindProfile(ActiveProfile);
+        if (active is null)
+        {
+            return this with
+            {
+                PowerLimit = power ?? PowerLimit,
+                BatteryCharge = battery ?? BatteryCharge,
+            };
+        }
+
+        List<FanProfileConfig> profiles = Profiles
+            .Select(p => p.Id == active.Id
+                ? p with
+                {
+                    PowerLimit = power ?? p.PowerLimit,
+                    BatteryCharge = battery ?? p.BatteryCharge,
+                }
+                : p)
+            .ToList();
+        return this with
+        {
+            Profiles = profiles,
+            PowerLimit = power ?? PowerLimit,
+            BatteryCharge = battery ?? BatteryCharge,
+        };
+    }
 
     /// <summary>新建曲线方案的默认点（与内置“平衡”一致）。</summary>
     public static List<FanCurvePointConfig> CreateDefaultCurve() => new()

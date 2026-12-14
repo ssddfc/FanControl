@@ -19,9 +19,10 @@ internal sealed partial class MainForm
             e.Graphics.DrawLine(pen, 0, 0, _statusBar.Width, 0);
         };
 
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2 };
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -78,12 +79,22 @@ internal sealed partial class MainForm
         AppTheme.StyleButton(_readButton, primary: true);
         _readButton.Click += (_, _) => ReadAllState();
 
+        _logButton.Text = "运行日志";
+        _logButton.Width = LogicalToDeviceUnits(72);
+        _logButton.Height = LogicalToDeviceUnits(32);
+        _logButton.Anchor = AnchorStyles.Right;
+        _logButton.Margin = new Padding(LogicalToDeviceUnits(12), 0, 0, 0);
+        AppTheme.StyleButton(_logButton);
+        _logButton.Click += (_, _) => OpenLogWindow();
+
         layout.SetRowSpan(_statusDot, 2);
         layout.SetRowSpan(textStack, 2);
+        layout.SetRowSpan(_logButton, 2);
         layout.SetRowSpan(_readButton, 2);
         layout.Controls.Add(_statusDot, 0, 0);
         layout.Controls.Add(textStack, 1, 0);
-        layout.Controls.Add(_readButton, 2, 0);
+        layout.Controls.Add(_logButton, 2, 0);
+        layout.Controls.Add(_readButton, 3, 0);
 
         _statusBar.Controls.Add(layout);
     }
