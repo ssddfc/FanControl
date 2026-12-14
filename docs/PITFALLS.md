@@ -158,6 +158,13 @@
   2. 取 DSDT 里 `HWMI` 设备与相关 `_WED`/`_WDG` 的方法编号和参数，或找 EC 私有命令；
   3. 通道确认后再实现写路径，先只读回读，再写，写后回读比对，并提供一键恢复 100%。
 - **状态**：厂商通道已排除；只剩 DSDT/EC 级逆向，风险与工作量都高，**暂不实现**。
+- **2026-12-14 线索更新（同主板项目，未本机实测）**：GitHub `kylecug/xingyao-perf`
+  （同为 `XINGYAO Series-P916F-PTL` / Core Ultra X7 358H，BIOS 1.01）验证了本机的充电阈值走
+  **PM2 厂商命令**（与风扇同一组 0x68/0x6C 端口，**不是** 0x80 EC RAM）：
+  读 `F1 12/13/14` = 启用标志 / 下限（停止充电 %）/ 上限；写顺序 `F1 10` 关闭 → `F3 <upper>`
+  → `F2 <lower>` → `F1 11` 启用（F2/F3 有回显校验）。实测设 80% 充到 79% 停充、关机重启后保持。
+  来源标注为 `clmslgs/open-revo` `ptl_pmc.rs`（PR #166，BIOS 1.00）。
+  下一步：先在本机只读 `F1 12/13/14` 确认，再实现 80–100 可调 + 一键恢复 100。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。
