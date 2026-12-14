@@ -38,7 +38,7 @@ internal sealed partial class MainForm : Form
         ClientSize = new Size(980, 680);
         MinimumSize = new Size(560, 480);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(243, 244, 247);
+        BackColor = Color.FromArgb(245, 245, 247);
 
         BuildHeader();
         BuildCurveCard();

@@ -43,7 +43,6 @@ internal sealed partial class MainForm
         _revertAllButton.Text = "撤销";
         _revertAllButton.Width = LogicalToDeviceUnits(64);
         _revertAllButton.Height = LogicalToDeviceUnits(30);
-        AppTheme.StyleButton(_revertAllButton);
         _revertAllButton.Enabled = false;
         _revertAllButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
         _revertAllButton.Click += (_, _) => RevertAllFromUi();
@@ -51,7 +50,7 @@ internal sealed partial class MainForm
         _applyAllButton.Text = "应用全部";
         _applyAllButton.Width = LogicalToDeviceUnits(88);
         _applyAllButton.Height = LogicalToDeviceUnits(30);
-        AppTheme.StyleButton(_applyAllButton, primary: true);
+        _applyAllButton.Primary = true;
         _applyAllButton.Enabled = false;
         _applyAllButton.Margin = Padding.Empty;
         _applyAllButton.Click += (_, _) => ApplyAllFromUi();
@@ -59,7 +58,6 @@ internal sealed partial class MainForm
         _logButton.Text = "运行日志";
         _logButton.Width = LogicalToDeviceUnits(84);
         _logButton.Height = LogicalToDeviceUnits(30);
-        AppTheme.StyleButton(_logButton);
         _logButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
         _logButton.Click += (_, _) => OpenLogWindow();
 
@@ -77,6 +75,7 @@ internal sealed partial class MainForm
 
         _header.Dock = DockStyle.Fill;
         _header.AutoSize = true;
+        _header.BackColor = AppTheme.Window;
         _header.ColumnCount = 3;
         _header.RowCount = 1;
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));

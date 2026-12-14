@@ -10,16 +10,12 @@ internal sealed partial class MainForm
     private void BuildStatusBar()
     {
         _statusBar.Dock = DockStyle.Fill;
-        _statusBar.BackColor = AppTheme.Surface;
-        _statusBar.Padding = new Padding(
-            LogicalToDeviceUnits(20), LogicalToDeviceUnits(9), LogicalToDeviceUnits(20), LogicalToDeviceUnits(9));
-        _statusBar.Paint += (_, e) =>
-        {
-            using Pen pen = new(AppTheme.Border);
-            e.Graphics.DrawLine(pen, 0, 0, _statusBar.Width, 0);
-        };
+        _statusBar.SetPadding(10);
+        _statusBar.Margin = new Padding(
+            LogicalToDeviceUnits(14), LogicalToDeviceUnits(6), LogicalToDeviceUnits(14), LogicalToDeviceUnits(10));
 
         TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2 };
+        layout.BackColor = AppTheme.Surface;
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -57,6 +53,7 @@ internal sealed partial class MainForm
         _plWatchdog.Text = "看门狗：未锁定";
 
         TableLayoutPanel infoRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+        infoRow.BackColor = AppTheme.Surface;
         infoRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         infoRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         infoRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -64,6 +61,7 @@ internal sealed partial class MainForm
         infoRow.Controls.Add(_plWatchdog, 1, 0);
 
         TableLayoutPanel textStack = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
+        textStack.BackColor = AppTheme.Surface;
         textStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         textStack.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
         textStack.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
@@ -75,7 +73,7 @@ internal sealed partial class MainForm
         _readButton.Height = LogicalToDeviceUnits(32);
         _readButton.Anchor = AnchorStyles.Right;
         _readButton.Margin = new Padding(LogicalToDeviceUnits(14), 0, 0, 0);
-        AppTheme.StyleButton(_readButton, primary: true);
+        _readButton.Primary = true;
         _readButton.Click += (_, _) => ReadAllState();
 
         layout.SetRowSpan(_statusDot, 2);

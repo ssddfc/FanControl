@@ -180,6 +180,15 @@
 - **做法**（0.4.3）：`OnResize` 在 `WindowState == Minimized` 时直接返回；`ApplyBreakpoint` 也忽略最小化状态；
   滚动从窗体移到 `_content` 面板，状态栏固定在窗口底部，不再依赖 `AutoSize`/`Dock=Top` 切换。
 - **证据**：2026-12-14 用户复现，截图 `diag\ui-before.png`（溢出）对比修复后 `diag\ui-after-restore.png`（正常）。
+
+## P-19 · S2 · 自绘控件在 200% DPI 下的三个坑
+
+- **子控件的 `DeviceDpi` 在构造期还是 96**：`LogicalToDeviceUnits` 会算出 1× 尺寸（窗体侧的 `LogicalToDeviceUnits` 才是真实 2×），
+  自定义控件的布局/留白要在有句柄后或用窗体侧换算，否则 96 DPI 快照正常、192 DPI 实机错位。
+- **透明背景 + `TextRenderer.DrawText`**：在 192 DPI 实机上文字会带黑底；自绘控件文字用 `Graphics.DrawString`（透明底），
+  或干脆把文字拆到普通 `Label`（0.4.4 的 `ToggleSwitch` 采用后者）。
+- **圆角按钮不能只画圆角矩形**：`BackColor = Transparent` 的 Button 圆角外会露出黑块；必须先在 `OnPaint` 里用所在容器的
+  实色铺满客户区再画圆角（见 `PillButton.FillSurfaceBackground`）。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。

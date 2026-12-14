@@ -9,6 +9,7 @@ internal sealed partial class MainForm
     private void BuildCurveCard()
     {
         TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
+        layout.BackColor = AppTheme.Surface;
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(22)));
@@ -74,7 +75,6 @@ internal sealed partial class MainForm
         _manageButton.Height = LogicalToDeviceUnits(28);
         _manageButton.Anchor = AnchorStyles.Right;
         _manageButton.Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0);
-        AppTheme.StyleButton(_manageButton);
         _manageButton.Click += (_, _) => OpenProfileManager();
 
         profileRow.Controls.Add(profileCaption, 0, 0);
@@ -108,7 +108,7 @@ internal sealed partial class MainForm
         layout.Controls.Add(_curveHint, 0, 2);
         layout.Controls.Add(host, 0, 3);
 
-        _curveCard.Padding = new Padding(LogicalToDeviceUnits(18));
+        _curveCard.SetPadding(18);
         _curveCard.Controls.Add(layout);
 
         RefreshProfileCombo();
@@ -116,11 +116,13 @@ internal sealed partial class MainForm
 
     private void BuildFixedPanel()
     {
+        _fixedPanel.BackColor = AppTheme.Surface;
         _fixedPanel.Dock = DockStyle.Fill;
         _fixedPanel.Visible = false;
         _fixedPanel.Padding = new Padding(LogicalToDeviceUnits(6), LogicalToDeviceUnits(10), LogicalToDeviceUnits(6), 0);
 
         TableLayoutPanel rows = new() { Dock = DockStyle.Top, ColumnCount = 1, RowCount = 3, AutoSize = true };
+        rows.BackColor = AppTheme.Surface;
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         rows.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));

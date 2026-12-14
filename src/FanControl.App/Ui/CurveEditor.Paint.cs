@@ -5,19 +5,19 @@ namespace FanControl.App.Ui;
 
 internal sealed partial class CurveEditor
 {
-    private readonly Pen _gridPen = new(Color.FromArgb(240, 240, 245), 1f);
-    private readonly Pen _axisPen = new(Color.FromArgb(205, 205, 214), 1f);
-    private readonly Pen _curvePen = new(Color.FromArgb(11, 99, 206), 2.4f);
-    private readonly Pen _wallPen = new(Color.FromArgb(214, 110, 80), 1.3f) { DashStyle = DashStyle.Dash };
-    private readonly Pen _livePen = new(Color.FromArgb(140, 11, 99, 206), 1.2f) { DashStyle = DashStyle.Dot };
-    private readonly Pen _haloPen = new(Color.FromArgb(70, 11, 99, 206), 5f);
-    private readonly SolidBrush _pointFill = new(Color.FromArgb(11, 99, 206));
+    private readonly Pen _gridPen = new(Color.FromArgb(242, 242, 247), 1f);
+    private readonly Pen _axisPen = new(Color.FromArgb(210, 210, 215), 1f);
+    private readonly Pen _curvePen = new(Color.FromArgb(0, 113, 227), 2.4f);
+    private readonly Pen _wallPen = new(Color.FromArgb(255, 149, 0), 1.3f) { DashStyle = DashStyle.Dash };
+    private readonly Pen _livePen = new(Color.FromArgb(130, 0, 113, 227), 1.2f) { DashStyle = DashStyle.Dot };
+    private readonly Pen _haloPen = new(Color.FromArgb(55, 0, 113, 227), 5f);
+    private readonly SolidBrush _pointFill = new(Color.FromArgb(0, 113, 227));
     private readonly SolidBrush _white = new(Color.White);
     private readonly SolidBrush _tipBack = new(Color.FromArgb(246, 248, 252));
     private readonly Pen _tipBorder = new(Color.FromArgb(220, 224, 232), 1f);
     private readonly Font _axisFont = new("Microsoft YaHei UI", 7.5f);
     private readonly Font _tipFont = new("Microsoft YaHei UI", 8.5f);
-    private readonly SolidBrush _textBrush = new(Color.FromArgb(90, 90, 100));
+    private readonly SolidBrush _textBrush = new(Color.FromArgb(110, 110, 115));
 
     private RectangleF PlotRect
     {
@@ -65,7 +65,7 @@ internal sealed partial class CurveEditor
             g.DrawLine(_gridPen, plot.Left, y, plot.Right, y);
             TextRenderer.DrawText(g, rpm.ToString(), _axisFont,
                 new Point((int)plot.Left - LogicalToDeviceUnits(46), (int)y - LogicalToDeviceUnits(7)),
-                Color.FromArgb(120, 120, 130));
+                Color.FromArgb(152, 152, 158));
         }
 
         for (int celsius = 30; celsius <= 100; celsius += 10)
@@ -74,7 +74,7 @@ internal sealed partial class CurveEditor
             g.DrawLine(_gridPen, x, plot.Top, x, plot.Bottom);
             TextRenderer.DrawText(g, celsius.ToString(), _axisFont,
                 new Point((int)x - LogicalToDeviceUnits(8), (int)plot.Bottom + LogicalToDeviceUnits(6)),
-                Color.FromArgb(120, 120, 130));
+                Color.FromArgb(152, 152, 158));
         }
 
         g.DrawLine(_axisPen, plot.Left, plot.Bottom, plot.Right, plot.Bottom);
@@ -96,7 +96,7 @@ internal sealed partial class CurveEditor
         // 标签放在图底部：曲线通常贴着顶部（85–100°C 接近峰值），放上面会压住工作点。
         TextRenderer.DrawText(g, "温度墙 90°C", _axisFont,
             new Point((int)x - LogicalToDeviceUnits(34), (int)PlotRect.Bottom - LogicalToDeviceUnits(18)),
-            Color.FromArgb(190, 90, 60));
+            Color.FromArgb(200, 120, 10));
     }
 
     private void DrawCurve(Graphics g)
@@ -217,6 +217,6 @@ internal sealed partial class CurveEditor
         _textBrush.Dispose();
     }
 
-    private readonly SolidBrush _liveBrushCache = new(Color.FromArgb(11, 99, 206));
+    private readonly SolidBrush _liveBrushCache = new(Color.FromArgb(0, 113, 227));
     private readonly Pen _whitePen = new(Color.White, 1.2f);
 }
