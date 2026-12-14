@@ -180,32 +180,6 @@
 - **做法**（0.4.3）：`OnResize` 在 `WindowState == Minimized` 时直接返回；`ApplyBreakpoint` 也忽略最小化状态；
   滚动从窗体移到 `_content` 面板，状态栏固定在窗口底部，不再依赖 `AutoSize`/`Dock=Top` 切换。
 - **证据**：2026-12-14 用户复现，截图 `diag\ui-before.png`（溢出）对比修复后 `diag\ui-after-restore.png`（正常）。
-
-## P-19 · S2 · 自绘控件在 200% DPI 下的三个坑
-
-- **子控件的 `DeviceDpi` 在构造期还是 96**：`LogicalToDeviceUnits` 会算出 1× 尺寸（窗体侧的 `LogicalToDeviceUnits` 才是真实 2×），
-  自定义控件的布局/留白要在有句柄后或用窗体侧换算，否则 96 DPI 快照正常、192 DPI 实机错位。
-- **透明背景 + `TextRenderer.DrawText`**：在 192 DPI 实机上文字会带黑底；自绘控件文字用 `Graphics.DrawString`（透明底），
-  或干脆把文字拆到普通 `Label`（0.4.4 的 `ToggleSwitch` 采用后者）。
-- **圆角按钮不能只画圆角矩形**：`BackColor = Transparent` 的 Button 圆角外会露出黑块；必须先在 `OnPaint` 里用所在容器的
-  实色铺满客户区再画圆角（见 `PillButton.FillSurfaceBackground`）。
-
-## P-20 · S2 · 方案内容扩展后旧配置的读取入口
-
-- **背景**：0.5.0 起 `FanProfileConfig` 多了可空 `PowerLimit` / `BatteryCharge`；旧配置只有顶层 `PowerLimit` / `BatteryCharge`。
-- **坑**：任何绕过 `JsonConfigStore.Load` 直接构造/反序列化 `AppConfig` 的路径，方案里的这两个字段都可能是 null；
-  直接用 `profile.PowerLimit.Pl1Watts` 会 NRE，或读到 null 后把全局设置写成空。
-- **做法**：统一用 `AppConfig.PowerLimitFor(profile)` / `BatteryChargeFor(profile)` 取有效值；`JsonConfigStore.Load` 调
-  `NormalizeProfiles()` 迁移并同步全局镜像；写回用 `ConfigDraftComposer` / `ProfileEditor.Update` / `WithActiveProfileSettings`。
-- **另一个坑**：配置文件实际是 **PascalCase**（`JsonSourceGenerationOptions` 未设命名策略）；测试里若用 camelCase
-  手写 JSON，会被当成非法/空配置回退——`ConfigTests` 里几条 `*_FallsBack` 用例就是这种“非法内容”样本。
-
-## P-21 · S3 · WinForms 自绘卡片不要做缩放/投影动画
-
-- **症状**：卡片悬停“放大”只放大了背景表面，里面的子控件不跟着缩放，看起来像内边距被压扁；自绘多层投影在浅色背景上容易脏；
-  开关的“内阴影”线在 200% DPI 实机上被看成开关底部多了一条横线。
-- **结论**（0.5.1）：按用户要求全部取消——卡片改为扁平白底 + 细边框，按钮只保留即时颜色变化，开关为纯色轨道 + 白圆钮，滑块静态；
-  曲线当前工作点直接跟随实时值。WinForms 子控件是独立窗口，缩放/投影类动画要么只作用于背景，要么需要整套自定义控件，成本高且易出伪影。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。

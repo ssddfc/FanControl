@@ -55,8 +55,6 @@ public sealed class JsonConfigStore
             long readMs = watch.ElapsedMilliseconds;
             AppConfig? config = JsonSerializer.Deserialize<AppConfig>(json, ReadOptions);
             long parseMs = watch.ElapsedMilliseconds;
-            // 旧配置迁移：把全局 PL/电池设置复制给缺少这些字段的方案。
-            config = config?.NormalizeProfiles();
             string? invalid = Validate(config);
             FileLog.Info("config", $"load read={readMs}ms parse={parseMs - readMs}ms validate={watch.ElapsedMilliseconds - parseMs}ms");
             if (invalid is not null)
@@ -128,7 +126,7 @@ public sealed class JsonConfigStore
             return $"不支持的 schemaVersion：{config.SchemaVersion}";
         }
 
-        if (config.Profiles is null || config.Profiles.Count == 0)
+        if (config.Profiles.Count == 0)
         {
             return "没有任何风扇配置";
         }
@@ -143,28 +141,6 @@ public sealed class JsonConfigStore
             if (!ProfileKinds.IsKnown(profile.Kind))
             {
                 return $"{profile.Id}: 未知方案类型 {profile.Kind}";
-            }
-
-            PowerLimitSettingsConfig? profilePower = profile.PowerLimit;
-            if (profilePower is null)
-            {
-                return $"{profile.Id}: 缺少方案功耗墙设置";
-            }
-
-            if (profilePower.Locked && !PowerLimitRules.TryValidate(profilePower.ToPowerLimit(), out string? profilePowerError))
-            {
-                return $"{profile.Id}: powerLimit: " + profilePowerError;
-            }
-
-            BatteryChargeSettingsConfig? profileBattery = profile.BatteryCharge;
-            if (profileBattery is null)
-            {
-                return $"{profile.Id}: 缺少方案电池设置";
-            }
-
-            if (profileBattery.Enabled && !BatteryChargeRules.TryValidate(profileBattery.LimitPercent, out string? profileBatteryError))
-            {
-                return $"{profile.Id}: batteryCharge: " + profileBatteryError;
             }
 
             if (profile.Kind == ProfileKinds.Fixed)

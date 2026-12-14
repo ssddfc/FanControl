@@ -54,7 +54,6 @@ internal sealed partial class MainForm
         RefreshProfileCombo();
         LoadProfileIntoEditor(_editingProfile);
         LoadPlFieldsFromConfig();
-        LoadBatteryFieldsFromConfig();
         UpdateDirtyUi();
         UpdateInteractive();
         AddLog($"方案列表已更新（{config.Profiles.Count} 个）");

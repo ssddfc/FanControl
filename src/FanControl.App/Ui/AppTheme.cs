@@ -2,37 +2,51 @@ using FanControl.Abstractions;
 
 namespace FanControl.App.Ui;
 
-/// <summary>统一配色与控件样式：Apple Store 式浅色悬浮卡片（白卡、柔和投影、大圆角、强调蓝）。</summary>
+/// <summary>统一配色与控件样式：Windows 11 设置式浅色卡片 + macOS 式留白与层级。</summary>
 internal static class AppTheme
 {
-    public static readonly Color Window = Color.FromArgb(245, 245, 247);
+    public static readonly Color Window = Color.FromArgb(243, 244, 247);
     public static readonly Color Surface = Color.White;
-    public static readonly Color SurfaceSoft = Color.FromArgb(251, 251, 253);
-    public static readonly Color Border = Color.FromArgb(232, 232, 237);
-    public static readonly Color Text = Color.FromArgb(29, 29, 31);
-    public static readonly Color TextSecondary = Color.FromArgb(110, 110, 115);
-    public static readonly Color TextTertiary = Color.FromArgb(152, 152, 158);
-    public static readonly Color Accent = Color.FromArgb(0, 113, 227);
-    public static readonly Color AccentHover = Color.FromArgb(0, 125, 237);
-    public static readonly Color AccentDown = Color.FromArgb(0, 96, 196);
-    public static readonly Color Control = Color.FromArgb(247, 247, 249);
-    public static readonly Color ControlBorder = Color.FromArgb(217, 217, 222);
-    public static readonly Color Hover = Color.FromArgb(242, 242, 245);
-    public static readonly Color Down = Color.FromArgb(230, 230, 235);
-    public static readonly Color Good = Color.FromArgb(52, 199, 89);
-    public static readonly Color Warn = Color.FromArgb(255, 159, 10);
-    public static readonly Color Bad = Color.FromArgb(255, 59, 48);
-    public static readonly Color Neutral = Color.FromArgb(142, 142, 147);
+    public static readonly Color Border = Color.FromArgb(226, 229, 235);
+    public static readonly Color Text = Color.FromArgb(28, 30, 36);
+    public static readonly Color TextSecondary = Color.FromArgb(102, 108, 120);
+    public static readonly Color TextTertiary = Color.FromArgb(150, 156, 168);
+    public static readonly Color Accent = Color.FromArgb(0, 110, 220);
+    public static readonly Color AccentHover = Color.FromArgb(0, 96, 196);
+    public static readonly Color AccentDown = Color.FromArgb(0, 84, 172);
+    public static readonly Color Control = Color.FromArgb(247, 248, 251);
+    public static readonly Color ControlBorder = Color.FromArgb(214, 218, 226);
+    public static readonly Color Hover = Color.FromArgb(238, 241, 245);
+    public static readonly Color Down = Color.FromArgb(226, 231, 238);
+    public static readonly Color Good = Color.FromArgb(24, 150, 82);
+    public static readonly Color Warn = Color.FromArgb(214, 122, 20);
+    public static readonly Color Bad = Color.FromArgb(196, 62, 50);
+    public static readonly Color Neutral = Color.FromArgb(152, 158, 170);
 
     public const string FontFamily = "Microsoft YaHei UI";
 
-    public static Font TitleFont() => new(FontFamily, 19F, FontStyle.Bold);
+    public static Font TitleFont() => new(FontFamily, 17F, FontStyle.Bold);
 
-    public static Font SectionFont() => new(FontFamily, 11.5F, FontStyle.Bold);
+    public static Font SectionFont() => new(FontFamily, 11F, FontStyle.Bold);
 
     public static Font BodyFont() => new(FontFamily, 9F);
 
     public static Font SmallFont() => new(FontFamily, 8.25F);
+
+    /// <summary>扁平按钮：primary = 强调色实心，否则白底细边框。</summary>
+    public static void StyleButton(Button button, bool primary = false)
+    {
+        button.FlatStyle = FlatStyle.Flat;
+        button.FlatAppearance.BorderSize = primary ? 0 : 1;
+        button.FlatAppearance.BorderColor = ControlBorder;
+        button.FlatAppearance.MouseOverBackColor = primary ? AccentHover : Hover;
+        button.FlatAppearance.MouseDownBackColor = primary ? AccentDown : Down;
+        button.BackColor = primary ? Accent : Surface;
+        button.ForeColor = primary ? Color.White : Text;
+        button.Font = BodyFont();
+        button.Cursor = Cursors.Hand;
+        button.UseVisualStyleBackColor = false;
+    }
 
     public static Color StateColor(EngineState state) => state switch
     {

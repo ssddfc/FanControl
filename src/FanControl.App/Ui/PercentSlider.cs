@@ -1,9 +1,9 @@
-using System.ComponentModel;
 using System.Drawing.Drawing2D;
+using System.ComponentModel;
 
 namespace FanControl.App.Ui;
 
-/// <summary>极简百分比滑块：拖动 / 点击 / 方向键调整；无动画，拇指固定大小。</summary>
+/// <summary>极简百分比滑块：拖动 / 点击 / 方向键调整，值变化发 ValueChanged。</summary>
 internal sealed class PercentSlider : Control
 {
     private int _minimum = 80;

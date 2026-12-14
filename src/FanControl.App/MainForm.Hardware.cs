@@ -24,7 +24,6 @@ internal sealed partial class MainForm
         _applying = true;
         _dirtyLabel.Text = busyText;
         _dirtyLabel.ForeColor = Color.FromArgb(120, 122, 132);
-        _dirtyLabel.Visible = true;
         UpdateInteractive();
 
         Task.Run(() =>
@@ -109,6 +108,7 @@ internal sealed partial class MainForm
         _readButton.Enabled = idle;
         _batteryEnabled.Enabled = idle;
         _batterySlider.Enabled = idle && _batteryEnabled.Checked;
+        _batteryApply.Enabled = idle;
         _applyAllButton.Enabled = idle && _dirty;
         _revertAllButton.Enabled = idle && _dirty;
     }
@@ -139,7 +139,7 @@ internal sealed partial class MainForm
 
     private void LoadPlFieldsFromConfig()
     {
-        PowerLimitSettingsConfig power = EditingPower;
+        PowerLimitSettingsConfig power = _config.PowerLimit;
         _syncingPower = true;
         try
         {
@@ -159,7 +159,7 @@ internal sealed partial class MainForm
     {
         return MessageBox.Show(
             this,
-            $"有未应用的修改（风扇 + 功耗 + 电池）。{action}会丢弃这些修改，是否继续？",
+            $"有未应用的修改（风扇曲线 + PL）。{action}会丢弃这些修改，是否继续？",
             "FanControl",
             MessageBoxButtons.OKCancel,
             MessageBoxIcon.Warning) == DialogResult.OK;

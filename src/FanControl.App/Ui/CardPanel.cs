@@ -2,85 +2,54 @@ using System.Drawing.Drawing2D;
 
 namespace FanControl.App.Ui;
 
-/// <summary>扁平圆角卡片：白底 + 细边框，无投影、无悬停动画；内容 Padding 用 SetPadding(逻辑像素) 设置。</summary>
+/// <summary>圆角白色卡片；用 Region 裁剪，不做阴影以保证性能。</summary>
 internal sealed class CardPanel : Panel
 {
-    private const int BaseRadius = 18;
-    private int _logicalPadding = 16;
-
     public CardPanel()
     {
         DoubleBuffered = true;
-        BackColor = AppTheme.Window;
+        BackColor = Color.White;
+        Padding = new Padding(18);
     }
 
-    /// <summary>内容逻辑内边距。</summary>
-    public void SetPadding(int logicalPadding)
-    {
-        _logicalPadding = logicalPadding;
-        ApplyPadding();
-    }
+    private const int CornerRadius = 12;
 
-    protected override void OnHandleCreated(EventArgs e)
+    protected override void OnResize(EventArgs e)
     {
-        base.OnHandleCreated(e);
-        ApplyPadding();
-    }
-
-    protected override void OnDpiChangedAfterParent(EventArgs e)
-    {
-        base.OnDpiChangedAfterParent(e);
-        ApplyPadding();
-        Invalidate();
-    }
-
-    private void ApplyPadding()
-    {
-        Padding = new Padding(LogicalToDeviceUnits(_logicalPadding));
-    }
-
-    protected override void OnPaintBackground(PaintEventArgs pevent)
-    {
-        // 背景与圆角表面一起在 OnPaint 里画
+        base.OnResize(e);
+        UpdateRegion();
     }
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        Graphics g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-
-        using (SolidBrush background = new(BackColor))
-        {
-            g.FillRectangle(background, ClientRectangle);
-        }
-
-        float scale = DeviceDpi / 96f;
-        RectangleF surface = new(0, 0, Math.Max(2, Width - 1), Math.Max(2, Height - 1));
-        float radius = BaseRadius * scale;
-        using GraphicsPath surfacePath = RoundedRect(surface, radius);
-        using (SolidBrush surfaceBrush = new(AppTheme.Surface))
-        {
-            g.FillPath(surfaceBrush, surfacePath);
-        }
-
-        using Pen border = new(AppTheme.Border, Math.Max(1f, scale));
-        g.DrawPath(border, surfacePath);
+        base.OnPaint(e);
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        using GraphicsPath path = RoundRect(ClientRectangle, CornerRadius);
+        using Pen pen = new(Color.FromArgb(228, 229, 235));
+        e.Graphics.DrawPath(pen, path);
     }
 
-    private static GraphicsPath RoundedRect(RectangleF rect, float radius)
+    private void UpdateRegion()
     {
-        GraphicsPath path = new();
-        float d = Math.Min(radius * 2, Math.Min(rect.Width, rect.Height));
-        if (d <= 0.5f)
+        if (Width <= 0 || Height <= 0)
         {
-            path.AddRectangle(rect);
-            return path;
+            return;
         }
 
-        path.AddArc(rect.Left, rect.Top, d, d, 180, 90);
-        path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
-        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
-        path.AddArc(rect.Left, rect.Bottom - d, d, d, 90, 90);
+        using GraphicsPath path = RoundRect(new Rectangle(0, 0, Width, Height), CornerRadius);
+        Region?.Dispose();
+        Region = new Region(path);
+    }
+
+    private static GraphicsPath RoundRect(Rectangle rect, int radius)
+    {
+        GraphicsPath path = new();
+        int d = Math.Max(2, radius * 2);
+        Rectangle r = new(rect.X, rect.Y, Math.Max(2, rect.Width - 1), Math.Max(2, rect.Height - 1));
+        path.AddArc(r.Left, r.Top, d, d, 180, 90);
+        path.AddArc(r.Right - d, r.Top, d, d, 270, 90);
+        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        path.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
         path.CloseFigure();
         return path;
     }

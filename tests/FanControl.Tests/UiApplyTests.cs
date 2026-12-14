@@ -1,7 +1,6 @@
 using System.Reflection;
 using FanControl.Abstractions;
 using FanControl.App;
-using FanControl.App.Ui;
 using FanControl.Drivers.Config;
 
 namespace FanControl.Tests;
@@ -51,40 +50,6 @@ public static class UiApplyTests
             Check.True(
                 composed.Profiles.First(p => p.Id == composed.ActiveProfile).Curve.Count >= 2,
                 "草稿应包含当前方案曲线");
-        });
-    }
-
-    [Test]
-    public static void Ui_BuildDraft_IncludesBatterySettings()
-    {
-        RunInSta(() =>
-        {
-            AppConfig config = AppConfig.CreateDefault();
-            using RuntimeController runtime = new(config);
-            using MainForm form = new(runtime, new ConfigLoadResult(config, null));
-            _ = form.Handle;
-
-            CheckBox batteryEnabled = Field<CheckBox>(form, "_batteryEnabled");
-            PercentSlider slider = Field<PercentSlider>(form, "_batterySlider");
-            Button apply = Field<Button>(form, "_applyAllButton");
-
-            batteryEnabled.Checked = true;
-            slider.Value = 90;
-            Check.True(apply.Enabled, "改电池设置后「应用」应可用");
-
-            MethodInfo? build = typeof(MainForm).GetMethod(
-                "BuildDraft", BindingFlags.Instance | BindingFlags.NonPublic);
-            Check.True(build is not null, "找不到 BuildDraft");
-            object?[] args = { null };
-            object? draft = build!.Invoke(form, args);
-
-            Check.True(draft is AppConfig, "BuildDraft 失败：" + args[0]);
-            AppConfig composed = (AppConfig)draft!;
-            FanProfileConfig profile = composed.Profiles.First(p => p.Id == composed.ActiveProfile);
-            Check.True(profile.BatteryCharge!.Enabled, "草稿方案电池启用");
-            Check.Equal(90, profile.BatteryCharge!.LimitPercent, "草稿方案电池上限");
-            Check.True(composed.BatteryCharge.Enabled, "草稿电池全局镜像");
-            Check.Equal(90, composed.BatteryCharge.LimitPercent, "草稿电池上限全局镜像");
         });
     }
 

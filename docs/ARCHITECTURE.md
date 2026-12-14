@@ -101,7 +101,7 @@ Program（单实例/启动/全局兜底）
      ├─ MainForm.PowerTasks.cs PL 读取后台任务
      ├─ MainForm.ProfileManager.cs 方案管理对话框入口
      ├─ MainForm.Live.cs       每秒刷新与运行方案同步
-└─ Ui/ProfileManagerForm  方案管理对话框（新建/保存内容/删除/设默认；名称 + 风扇 + 功耗 + 电池）
+     └─ Ui/ProfileManagerForm  方案管理对话框（新建/重命名/删除/设默认）
 ```
 
 应用流程（ADR-010）：

@@ -29,7 +29,6 @@ internal sealed partial class MainForm : Form
         _config = loaded.Config;
         _store = new JsonConfigStore(JsonConfigStore.DefaultPath);
         _editingProfile = _config.ActiveProfile;
-        _lastRuntimeActive = _runtime.ActiveProfile;
 
         Text = "FanControl";
         Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? string.Empty);
@@ -39,7 +38,7 @@ internal sealed partial class MainForm : Form
         ClientSize = new Size(980, 680);
         MinimumSize = new Size(560, 480);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(245, 245, 247);
+        BackColor = Color.FromArgb(243, 244, 247);
 
         BuildHeader();
         BuildCurveCard();

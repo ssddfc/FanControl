@@ -5,11 +5,10 @@ namespace FanControl.App;
 internal sealed partial class MainForm
 {
     private const int WideBreakpoint = 760;
-    private const int StatusBarHeight = 92;
+    private const int StatusBarHeight = 74;
 
     private void BuildLayout()
     {
-        _root.BackColor = AppTheme.Window;
         _root.Dock = DockStyle.Fill;
         _root.ColumnCount = 1;
         _root.RowCount = 3;
@@ -28,11 +27,11 @@ internal sealed partial class MainForm
 
         _rightStack.Dock = DockStyle.Fill;
         _rightStack.ColumnCount = 1;
-        _rightStack.RowCount = 2;
+        _rightStack.RowCount = 3;
         _rightStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        _rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        _rightStack.BackColor = AppTheme.Window;
+        _rightStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(204)));
+        _rightStack.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(152)));
+        _rightStack.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         _narrowBody.Dock = DockStyle.Top;
         _narrowBody.ColumnCount = 1;
@@ -45,19 +44,16 @@ internal sealed partial class MainForm
 
         _narrowBody.AutoSize = true;
         _narrowBody.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _narrowBody.BackColor = AppTheme.Window;
-        _wideBody.BackColor = AppTheme.Window;
 
         foreach (Control card in new Control[] { _curveCard, _powerCard, _batteryCard })
         {
             card.Dock = DockStyle.Fill;
-            card.Margin = new Padding(LogicalToDeviceUnits(8));
+            card.Margin = new Padding(LogicalToDeviceUnits(6));
         }
 
-        _rightStack.Margin = new Padding(LogicalToDeviceUnits(8));
+        _rightStack.Margin = new Padding(LogicalToDeviceUnits(6));
         _rightStack.Padding = Padding.Empty;
 
-        _content.BackColor = AppTheme.Window;
         _content.Dock = DockStyle.Fill;
         _content.Padding = new Padding(LogicalToDeviceUnits(12), 0, LogicalToDeviceUnits(12), LogicalToDeviceUnits(4));
         _content.AutoScroll = false;
@@ -96,7 +92,6 @@ internal sealed partial class MainForm
 
         _wide = wide;
         SuspendLayout();
-        ConfigureHeaderLayout(wide);
         _wideBody.Visible = wide;
         _narrowBody.Visible = !wide;
         _wideBody.Controls.Clear();
@@ -120,8 +115,8 @@ internal sealed partial class MainForm
             _narrowBody.Controls.Add(_powerCard, 0, 1);
             _narrowBody.Controls.Add(_batteryCard, 0, 2);
             _curveCard.MinimumSize = new Size(0, LogicalToDeviceUnits(360));
-            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(210));
-            _batteryCard.MinimumSize = new Size(0, LogicalToDeviceUnits(168));
+            _powerCard.MinimumSize = new Size(0, LogicalToDeviceUnits(200));
+            _batteryCard.MinimumSize = new Size(0, LogicalToDeviceUnits(150));
             _content.AutoScroll = true;
         }
 

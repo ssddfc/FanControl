@@ -6,7 +6,7 @@ namespace FanControl.App.Ui;
 /// <summary>
 /// 风扇曲线编辑器：点击空白加点、拖动点、右键删除、悬停显示坐标。
 /// 编辑只改内存，由外层点击“应用”后再写配置；上下限与 90°C 温度墙按现有策略绘制。
-/// 绘制在 partial 文件中；当前工作点直接跟随实时数据，不做插值动画。
+/// 绘制在 partial 文件中，动画只驱动“当前工作点”，闲时停表。
 /// </summary>
 internal sealed partial class CurveEditor : Control
 {
@@ -19,9 +19,13 @@ internal sealed partial class CurveEditor : Control
     public const int MaxPoints = 12;
 
     private readonly List<PointF> _points = new();
+    private readonly System.Windows.Forms.Timer _animation;
+
     private int _hoverIndex = -1;
     private int _dragIndex = -1;
 
+    private double _liveCelsius = double.NaN;
+    private int _liveTarget;
     private double _animatedCelsius = double.NaN;
     private double _animatedRpm = double.NaN;
 
@@ -34,6 +38,9 @@ internal sealed partial class CurveEditor : Control
             ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
             ControlStyles.UserPaint | ControlStyles.ResizeRedraw,
             true);
+
+        _animation = new System.Windows.Forms.Timer { Interval = 16 };
+        _animation.Tick += (_, _) => TickAnimation();
     }
 
     public event EventHandler? PointsChanged;
@@ -60,23 +67,23 @@ internal sealed partial class CurveEditor : Control
     /// <summary>实时工作点：当前温度与当前目标转速。</summary>
     public void SetLive(double celsius, int? targetRpm)
     {
-        _animatedCelsius = celsius;
+        _liveCelsius = celsius;
         if (targetRpm is { } rpm)
         {
-            _animatedRpm = rpm;
-        }
-        else if (double.IsNaN(_animatedRpm))
-        {
-            _animatedRpm = 0;
+            _liveTarget = rpm;
         }
 
-        Invalidate();
+        if (!_animation.Enabled)
+        {
+            _animation.Start();
+        }
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
+            _animation.Dispose();
             DisposeResources();
         }
 
@@ -225,6 +232,37 @@ internal sealed partial class CurveEditor : Control
         }
 
         return -1;
+    }
+
+    private void TickAnimation()
+    {
+        if (double.IsNaN(_liveCelsius))
+        {
+            _animation.Stop();
+            return;
+        }
+
+        if (double.IsNaN(_animatedCelsius))
+        {
+            _animatedCelsius = _liveCelsius;
+            _animatedRpm = _liveTarget;
+        }
+
+        double dt = 0.2;
+        _animatedCelsius += (_liveCelsius - _animatedCelsius) * dt;
+        _animatedRpm += (_liveTarget - _animatedRpm) * dt;
+
+        bool settled = Math.Abs(_liveCelsius - _animatedCelsius) < 0.1
+            && Math.Abs(_liveTarget - _animatedRpm) < 1.5;
+
+        if (settled)
+        {
+            _animatedCelsius = _liveCelsius;
+            _animatedRpm = _liveTarget;
+            _animation.Stop();
+        }
+
+        Invalidate();
     }
 
     private static double ClampTemp(double value) => Math.Clamp(value, MinTemp, MaxTemp);

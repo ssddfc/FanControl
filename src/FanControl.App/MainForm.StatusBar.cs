@@ -10,15 +10,18 @@ internal sealed partial class MainForm
     private void BuildStatusBar()
     {
         _statusBar.Dock = DockStyle.Fill;
-        _statusBar.SetPadding(8);
-        _statusBar.Margin = new Padding(
-            LogicalToDeviceUnits(14), LogicalToDeviceUnits(6), LogicalToDeviceUnits(14), LogicalToDeviceUnits(10));
+        _statusBar.BackColor = AppTheme.Surface;
+        _statusBar.Padding = new Padding(
+            LogicalToDeviceUnits(20), LogicalToDeviceUnits(9), LogicalToDeviceUnits(20), LogicalToDeviceUnits(9));
+        _statusBar.Paint += (_, e) =>
+        {
+            using Pen pen = new(AppTheme.Border);
+            e.Graphics.DrawLine(pen, 0, 0, _statusBar.Width, 0);
+        };
 
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2 };
-        layout.BackColor = AppTheme.Surface;
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -54,7 +57,6 @@ internal sealed partial class MainForm
         _plWatchdog.Text = "看门狗：未锁定";
 
         TableLayoutPanel infoRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
-        infoRow.BackColor = AppTheme.Surface;
         infoRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         infoRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         infoRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -62,7 +64,6 @@ internal sealed partial class MainForm
         infoRow.Controls.Add(_plWatchdog, 1, 0);
 
         TableLayoutPanel textStack = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty };
-        textStack.BackColor = AppTheme.Surface;
         textStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         textStack.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
         textStack.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
@@ -74,24 +75,15 @@ internal sealed partial class MainForm
         _readButton.Height = LogicalToDeviceUnits(32);
         _readButton.Anchor = AnchorStyles.Right;
         _readButton.Margin = new Padding(LogicalToDeviceUnits(14), 0, 0, 0);
-        _readButton.Primary = true;
+        AppTheme.StyleButton(_readButton, primary: true);
         _readButton.Click += (_, _) => ReadAllState();
-
-        _logButton.Text = "运行日志";
-        _logButton.Width = LogicalToDeviceUnits(72);
-        _logButton.Height = LogicalToDeviceUnits(32);
-        _logButton.Anchor = AnchorStyles.Right;
-        _logButton.Margin = new Padding(LogicalToDeviceUnits(12), 0, 0, 0);
-        _logButton.Click += (_, _) => OpenLogWindow();
 
         layout.SetRowSpan(_statusDot, 2);
         layout.SetRowSpan(textStack, 2);
-        layout.SetRowSpan(_logButton, 2);
         layout.SetRowSpan(_readButton, 2);
         layout.Controls.Add(_statusDot, 0, 0);
         layout.Controls.Add(textStack, 1, 0);
-        layout.Controls.Add(_logButton, 2, 0);
-        layout.Controls.Add(_readButton, 3, 0);
+        layout.Controls.Add(_readButton, 2, 0);
 
         _statusBar.Controls.Add(layout);
     }

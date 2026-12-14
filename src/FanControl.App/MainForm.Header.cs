@@ -1,3 +1,4 @@
+using System.Windows.Forms;
 using FanControl.Abstractions;
 using FanControl.App.Ui;
 
@@ -17,111 +18,80 @@ internal sealed partial class MainForm
         _subtitle.AutoSize = true;
         _subtitle.ForeColor = AppTheme.TextSecondary;
 
-        _headerTitleBlock.AutoSize = true;
-        _headerTitleBlock.ColumnCount = 1;
-        _headerTitleBlock.RowCount = 2;
-        _headerTitleBlock.Margin = Padding.Empty;
-        _headerTitleBlock.Anchor = AnchorStyles.Left;
-        _headerTitleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _headerTitleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _headerTitleBlock.Controls.Add(_title, 0, 0);
-        _headerTitleBlock.Controls.Add(_subtitle, 0, 1);
-
-        // 右上角工具条：方案选择 + 方案管理 + 未应用提示 + 撤销 + 应用。
-        _profiles.DropDownStyle = ComboBoxStyle.DropDownList;
-        _profiles.Font = AppTheme.BodyFont();
-        _profiles.BackColor = AppTheme.Surface;
-        _profiles.Width = LogicalToDeviceUnits(150);
-        _profiles.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
-        _profiles.SelectedIndexChanged += (_, _) => OnProfileSelected();
-
-        _manageButton.Text = "管理…";
-        _manageButton.Width = LogicalToDeviceUnits(60);
-        _manageButton.Height = LogicalToDeviceUnits(30);
-        _manageButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
-        _manageButton.Click += (_, _) => OpenProfileManager();
+        TableLayoutPanel titleBlock = new()
+        {
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty,
+            Anchor = AnchorStyles.Left,
+        };
+        titleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        titleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        titleBlock.Controls.Add(_title, 0, 0);
+        titleBlock.Controls.Add(_subtitle, 0, 1);
 
         _dirtyLabel.AutoSize = false;
-        _dirtyLabel.Width = LogicalToDeviceUnits(120);
-        _dirtyLabel.Height = LogicalToDeviceUnits(30);
+        _dirtyLabel.Dock = DockStyle.Fill;
         _dirtyLabel.AutoEllipsis = true;
         _dirtyLabel.TextAlign = ContentAlignment.MiddleRight;
         _dirtyLabel.Font = AppTheme.SmallFont();
         _dirtyLabel.ForeColor = AppTheme.TextSecondary;
-        _dirtyLabel.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        _dirtyLabel.Margin = new Padding(0, 0, LogicalToDeviceUnits(14), 0);
         _dirtyLabel.Text = string.Empty;
 
         _revertAllButton.Text = "撤销";
-        _revertAllButton.Width = LogicalToDeviceUnits(52);
+        _revertAllButton.Width = LogicalToDeviceUnits(64);
         _revertAllButton.Height = LogicalToDeviceUnits(30);
+        AppTheme.StyleButton(_revertAllButton);
         _revertAllButton.Enabled = false;
-        _revertAllButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
+        _revertAllButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
         _revertAllButton.Click += (_, _) => RevertAllFromUi();
 
-        _applyAllButton.Text = "应用";
-        _applyAllButton.Width = LogicalToDeviceUnits(72);
+        _applyAllButton.Text = "应用全部";
+        _applyAllButton.Width = LogicalToDeviceUnits(88);
         _applyAllButton.Height = LogicalToDeviceUnits(30);
-        _applyAllButton.Primary = true;
+        AppTheme.StyleButton(_applyAllButton, primary: true);
         _applyAllButton.Enabled = false;
         _applyAllButton.Margin = Padding.Empty;
         _applyAllButton.Click += (_, _) => ApplyAllFromUi();
 
-        _headerToolbar.AutoSize = true;
-        _headerToolbar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _headerToolbar.FlowDirection = FlowDirection.LeftToRight;
-        _headerToolbar.WrapContents = false;
-        _headerToolbar.Margin = Padding.Empty;
-        _headerToolbar.BackColor = AppTheme.Window;
-        _headerToolbar.Controls.Add(_profiles);
-        _headerToolbar.Controls.Add(_manageButton);
-        _headerToolbar.Controls.Add(_dirtyLabel);
-        _headerToolbar.Controls.Add(_revertAllButton);
-        _headerToolbar.Controls.Add(_applyAllButton);
+        _logButton.Text = "运行日志";
+        _logButton.Width = LogicalToDeviceUnits(84);
+        _logButton.Height = LogicalToDeviceUnits(30);
+        AppTheme.StyleButton(_logButton);
+        _logButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        _logButton.Click += (_, _) => OpenLogWindow();
+
+        FlowLayoutPanel buttons = new()
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Anchor = AnchorStyles.Right,
+            Margin = Padding.Empty,
+        };
+        buttons.Controls.Add(_logButton);
+        buttons.Controls.Add(_revertAllButton);
+        buttons.Controls.Add(_applyAllButton);
 
         _header.Dock = DockStyle.Fill;
         _header.AutoSize = true;
-        _header.BackColor = AppTheme.Window;
+        _header.ColumnCount = 3;
+        _header.RowCount = 1;
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _header.Margin = new Padding(
             LogicalToDeviceUnits(18), LogicalToDeviceUnits(14), LogicalToDeviceUnits(18), LogicalToDeviceUnits(6));
         _header.Padding = Padding.Empty;
-        ConfigureHeaderLayout(wide: true);
+
+        _header.Controls.Add(titleBlock, 0, 0);
+        _header.Controls.Add(_dirtyLabel, 1, 0);
+        _header.Controls.Add(buttons, 2, 0);
 
         UpdateDirtyUi();
-        RefreshProfileCombo();
-    }
-
-    /// <summary>宽窗口时标题与工具条同一行；窄窗口时工具条折到第二行，保证右上角按钮不被挤压。</summary>
-    private void ConfigureHeaderLayout(bool wide)
-    {
-        _header.SuspendLayout();
-        _header.Controls.Clear();
-        _header.ColumnStyles.Clear();
-        _header.RowStyles.Clear();
-
-        if (wide)
-        {
-            _header.ColumnCount = 3;
-            _header.RowCount = 1;
-            _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            _header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _header.Controls.Add(_headerTitleBlock, 0, 0);
-            _header.Controls.Add(_headerToolbar, 2, 0);
-        }
-        else
-        {
-            _header.ColumnCount = 1;
-            _header.RowCount = 2;
-            _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            _header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            _header.Controls.Add(_headerTitleBlock, 0, 0);
-            _header.Controls.Add(_headerToolbar, 0, 1);
-        }
-
-        _headerToolbar.Anchor = AnchorStyles.Right;
-        _header.ResumeLayout(true);
     }
 
     private void OpenLogWindow()
@@ -130,7 +100,6 @@ internal sealed partial class MainForm
         window.ShowDialog(this);
     }
 
-    /// <summary>选择方案只是切换编辑对象；内容载入后由右上角「应用」统一写硬件。</summary>
     private void OnProfileSelected()
     {
         if (_updatingProfiles
@@ -156,10 +125,36 @@ internal sealed partial class MainForm
         _dirty = false;
         LoadProfileIntoEditor(profile.Id);
         LoadPlFieldsFromConfig();
-        LoadBatteryFieldsFromConfig();
         UpdateDirtyUi();
-        UpdateInteractive();
-        AddLog($"已载入方案 {profile.Name}（等待应用）");
+
+        // 运行中：直接切换（曲线/固定转速按已保存配置生效）；未启用：只记住方案。
+        if (_runtime.ActiveProfile is not null)
+        {
+            RunHardware(
+                "正在切换方案…",
+                () =>
+                {
+                    bool started = _runtime.StartProfile(profile.Id);
+                    return (started, started
+                        ? $"已切换方案：{profile.Name}"
+                        : "切换方案失败：" + _runtime.Status);
+                },
+                SyncEnableCheckbox);
+            return;
+        }
+
+        Result<Unit> saved = PersistConfig(_config with { ActiveProfile = profile.Id });
+        if (saved.IsOk)
+        {
+            _config = _runtime.Config;
+            AddLog($"已选择方案 {profile.Name}（风扇控制未启用）");
+        }
+        else
+        {
+            AddLog("记住方案失败：" + saved.Error!.Message);
+        }
+
+        RefreshLive();
     }
 
     private void RestoreProfileComboSelection()
@@ -218,7 +213,7 @@ internal sealed partial class MainForm
                 {
                     DialogResult choice = MessageBox.Show(
                         this,
-                        "有未应用的修改（风扇 + 功耗 + 电池）。是否先应用这些修改，再启用风扇控制？",
+                        "有未应用的修改（风扇曲线 + PL）。是否先应用这些修改，再启用风扇控制？",
                         "FanControl",
                         MessageBoxButtons.OKCancel,
                         MessageBoxIcon.Question);
@@ -233,10 +228,21 @@ internal sealed partial class MainForm
                 {
                     _suppressCheckboxSync = false;
                 }
+
+                ApplyAllFromUi(enableFanOverride: true);
+                return;
             }
 
-            // 启用即应用整套方案：风扇 + 功耗墙 + 电池。
-            ApplyAllFromUi(enableFanOverride: true);
+            RunHardware(
+                "正在启用风扇控制…",
+                () =>
+                {
+                    bool started = _runtime.StartProfile(_editingProfile);
+                    return (started, started
+                        ? $"已启用风扇控制：{CurrentProfileName()}"
+                        : "启用失败：" + _runtime.Status);
+                },
+                SyncEnableCheckbox);
             return;
         }
 

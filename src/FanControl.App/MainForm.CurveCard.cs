@@ -8,8 +8,8 @@ internal sealed partial class MainForm
 {
     private void BuildCurveCard()
     {
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-        layout.BackColor = AppTheme.Surface;
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(22)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -41,6 +41,46 @@ internal sealed partial class MainForm
         head.Controls.Add(enableLabel, 2, 0);
         head.Controls.Add(_enableCheck, 3, 0);
 
+        // 方案选择
+        TableLayoutPanel profileRow = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 1,
+            AutoSize = false,
+            Height = LogicalToDeviceUnits(30),
+        };
+        profileRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        profileRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        profileRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        profileRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        profileRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        profileRow.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(8));
+
+        Label profileCaption = FieldLabel("方案");
+        profileCaption.Anchor = AnchorStyles.Left;
+        profileCaption.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+
+        _profiles.DropDownStyle = ComboBoxStyle.DropDownList;
+        _profiles.Font = AppTheme.BodyFont();
+        _profiles.BackColor = AppTheme.Surface;
+        _profiles.Width = LogicalToDeviceUnits(220);
+        _profiles.Anchor = AnchorStyles.Left;
+        _profiles.Margin = Padding.Empty;
+        _profiles.SelectedIndexChanged += (_, _) => OnProfileSelected();
+
+        _manageButton.Text = "管理…";
+        _manageButton.Width = LogicalToDeviceUnits(68);
+        _manageButton.Height = LogicalToDeviceUnits(28);
+        _manageButton.Anchor = AnchorStyles.Right;
+        _manageButton.Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0);
+        AppTheme.StyleButton(_manageButton);
+        _manageButton.Click += (_, _) => OpenProfileManager();
+
+        profileRow.Controls.Add(profileCaption, 0, 0);
+        profileRow.Controls.Add(_profiles, 1, 0);
+        profileRow.Controls.Add(_manageButton, 2, 0);
+
         _curveHint.Text = string.Empty;
         _curveHint.AutoSize = false;
         _curveHint.Dock = DockStyle.Fill;
@@ -64,23 +104,23 @@ internal sealed partial class MainForm
         host.Controls.Add(_editor);
 
         layout.Controls.Add(head, 0, 0);
-        layout.Controls.Add(_curveHint, 0, 1);
-        layout.Controls.Add(host, 0, 2);
+        layout.Controls.Add(profileRow, 0, 1);
+        layout.Controls.Add(_curveHint, 0, 2);
+        layout.Controls.Add(host, 0, 3);
 
-        _curveCard.SetPadding(18);
+        _curveCard.Padding = new Padding(LogicalToDeviceUnits(18));
         _curveCard.Controls.Add(layout);
 
+        RefreshProfileCombo();
     }
 
     private void BuildFixedPanel()
     {
-        _fixedPanel.BackColor = AppTheme.Surface;
         _fixedPanel.Dock = DockStyle.Fill;
         _fixedPanel.Visible = false;
         _fixedPanel.Padding = new Padding(LogicalToDeviceUnits(6), LogicalToDeviceUnits(10), LogicalToDeviceUnits(6), 0);
 
         TableLayoutPanel rows = new() { Dock = DockStyle.Top, ColumnCount = 1, RowCount = 3, AutoSize = true };
-        rows.BackColor = AppTheme.Surface;
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         rows.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
         rows.RowStyles.Add(new RowStyle(SizeType.AutoSize));

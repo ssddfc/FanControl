@@ -9,7 +9,6 @@ internal sealed partial class MainForm
     private void BuildPowerCard()
     {
         TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4 };
-        layout.BackColor = AppTheme.Surface;
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
@@ -62,15 +61,14 @@ internal sealed partial class MainForm
         layout.Controls.Add(lockRow, 0, 3);
         layout.SetColumnSpan(lockRow, 3);
 
-        _powerCard.SetPadding(18);
+        _powerCard.Padding = new Padding(LogicalToDeviceUnits(18));
         _powerCard.Controls.Add(layout);
 
-        PowerLimitSettingsConfig initial = EditingPower;
-        _pl1.Value = (decimal)Math.Clamp(initial.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
-        _pl2.Value = (decimal)Math.Clamp(initial.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
+        _pl1.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
+        _pl2.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
         _plSeconds.Value = Math.Clamp(
-            initial.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
-        _plLock.Checked = initial.Locked;
+            _config.PowerLimit.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
+        _plLock.Checked = _config.PowerLimit.Locked;
 
         // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用全部」。
         _pl1.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
