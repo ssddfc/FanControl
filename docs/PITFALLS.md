@@ -168,6 +168,9 @@
 - **2026-12-14 本机已实现并实测**：本机（BIOS 1.00）只读 `enabled=0 lower=0 upper=0`；写入 80% 后回读
   `enabled=1 lower=80 upper=100`（`fanctl battery set --limit 80 --yes`）。实现见 HARDWARE.md §9、
   `EcController.Battery.cs`、`BatteryChargeRules`；`fanctl battery show|set|off` 与主窗口「电池充电上限」卡片。
+- **2026-12-14 插电验证**：上限 88% 时，插入电源后 Windows 读数停在 87%（`AC=True Charging=False ChargeRate=0`，
+  与设定值差 1%，和 xingyao-perf 的 80%→79% 一致）；临时改 90% 后 20 s 内恢复充电（ChargeRate≈34.9 W），
+  改回 88% 后 12 s 内停止（ChargeRate=0）。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。
