@@ -36,20 +36,22 @@ internal sealed class ToggleSwitch : CheckBox
     protected override void OnPaint(PaintEventArgs pevent)
     {
         Graphics g = pevent.Graphics;
+        g.Clear(AppTheme.ParentBackground(this));
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         int height = Math.Max(8, Height);
         int width = Math.Max(16, Width);
-        RectangleF track = new(0, 0, width - 1, height - 1);
-        float radius = height / 2f;
+        int diameter = height - 1;
 
         Color trackColor = !Enabled
             ? Color.FromArgb(230, 232, 238)
             : Checked ? AppTheme.Accent : Color.FromArgb(198, 203, 212);
-        using (GraphicsPath path = RoundedRect(track, radius))
         using (SolidBrush brush = new(trackColor))
         {
-            g.FillPath(brush, path);
+            // 胶囊形轨道用「两个圆 + 中间矩形」拼出来，避免 GraphicsPath 圆弧在部分 DPI 下出现底部多画的伪影。
+            g.FillEllipse(brush, 0, 0, diameter, diameter);
+            g.FillEllipse(brush, width - height, 0, diameter, diameter);
+            g.FillRectangle(brush, height / 2, 0, Math.Max(1, width - height), diameter);
         }
 
         int knob = Math.Max(4, height - 4);
@@ -57,23 +59,5 @@ internal sealed class ToggleSwitch : CheckBox
         int knobY = 2;
         using SolidBrush knobBrush = new(Color.White);
         g.FillEllipse(knobBrush, knobX, knobY, knob, knob);
-    }
-
-    private static GraphicsPath RoundedRect(RectangleF rect, float radius)
-    {
-        GraphicsPath path = new();
-        float d = Math.Min(radius * 2, Math.Min(rect.Width, rect.Height));
-        if (d <= 0.5f)
-        {
-            path.AddRectangle(rect);
-            return path;
-        }
-
-        path.AddArc(rect.Left, rect.Top, d, d, 180, 90);
-        path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
-        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
-        path.AddArc(rect.Left, rect.Bottom - d, d, d, 90, 90);
-        path.CloseFigure();
-        return path;
     }
 }

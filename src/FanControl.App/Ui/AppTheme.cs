@@ -55,4 +55,19 @@ internal static class AppTheme
         EngineState.SafeMode => Bad,
         _ => Neutral,
     };
+
+    /// <summary>自绘控件需要先铺实所在容器的底色，避免透明背景留下旧画面/黑块。</summary>
+    public static Color ParentBackground(Control control)
+    {
+        for (Control? parent = control.Parent; parent is not null; parent = parent.Parent)
+        {
+            Color color = parent.BackColor;
+            if (color.A == 255)
+            {
+                return color;
+            }
+        }
+
+        return Window;
+    }
 }

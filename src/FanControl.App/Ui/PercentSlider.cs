@@ -140,6 +140,7 @@ internal sealed class PercentSlider : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         Graphics g = e.Graphics;
+        g.Clear(AppTheme.ParentBackground(this));
         g.SmoothingMode = SmoothingMode.AntiAlias;
 
         float scale = DeviceDpi / 96f;

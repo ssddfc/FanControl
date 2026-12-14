@@ -33,6 +33,7 @@ internal sealed class StatusDot : Control
 
     protected override void OnPaint(PaintEventArgs e)
     {
+        e.Graphics.Clear(AppTheme.ParentBackground(this));
         e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         float scale = DeviceDpi / 96f;
         float diameter = 8f * scale;
