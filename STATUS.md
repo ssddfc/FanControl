@@ -43,6 +43,9 @@
 3. **声学不可用**（P-09），停转/脉冲判定以 EC 转速为准。
 4. **inpoutx64 仍是 EC 后端**；自写 PawnIO 模块源码就绪（`src/PawnIoModules/MechrevoPTLEC.p`），待上游签名。
 5. ~~登录触发待重启复核~~ **已验证通过**（21:22 重启：15 s 触发、19.7 s Main、24.5 s 首次下发）。
+6. **电池充电上限（P-17，暂不实现）**：只读探测已完成（`tools\ec-battery-probe.ps1`）——标准 0x80 读不到 EC RAM，
+   ACPI EC 接口（0x62/0x66）无响应；同门机型的 `INOU0000`/`AcpiTest_MULong` 本机不存在。
+   本机 ControlCenter **没有充电上限选项**（用户确认），厂商通道排除；只剩 DSDT/HWMI `_WED` 或私有 EC 命令逆向，待决定是否投入。
 
 ## 下一步
 
@@ -51,6 +54,7 @@
 3. 自写 PawnIO EC 模块签名后替换 inpoutx64（ADR-006 长期项）。
 4. v0.2.1 验收：按 `docs/TESTING.md §4` 跑硬件清单；通过后进入下一阶段（PawnIO 模块签名后替换 inpoutx64）。
 5. 需要声学判定时改用 WASAPI raw 模式（P-09）。
+6. （可选，待决定）电池充电上限：见 P-17，需 DSDT/EC 级逆向，风险高。
 
 ## 校验命令
 
