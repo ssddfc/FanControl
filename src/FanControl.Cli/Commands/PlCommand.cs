@@ -47,7 +47,7 @@ internal static class PlCommand
 
     private static int Show(AppConfig config, CliReporter output)
     {
-        PowerLimitSettingsConfig settings = config.PowerLimit;
+        PowerLimitSettingsConfig settings = config.PowerLimitFor(config.FindProfile(config.ActiveProfile));
         output.Write(
             settings.Locked
                 ? $"配置：已锁定 PL1 {settings.Pl1Watts:0.#} W / PL2 {settings.Pl2Watts:0.#} W / {settings.DurationSeconds} s（看门狗在托盘程序内运行）"
@@ -124,7 +124,7 @@ internal static class PlCommand
             Locked = true,
         };
 
-        Result<Unit> save = store.Save(config with { PowerLimit = settings });
+        Result<Unit> save = store.Save(config.WithActiveProfileSettings(power: settings));
         if (!save.IsOk)
         {
             output.Write($"写入成功但保存配置失败：{save.Error}");
@@ -137,7 +137,8 @@ internal static class PlCommand
 
     private static int Unlock(AppConfig config, JsonConfigStore store, CliOptions options, CliReporter output)
     {
-        if (!config.PowerLimit.Locked)
+        PowerLimitSettingsConfig current = config.PowerLimitFor(config.FindProfile(config.ActiveProfile));
+        if (!current.Locked)
         {
             output.Write("当前未锁定，无需操作。");
             return 0;
@@ -150,8 +151,8 @@ internal static class PlCommand
             return 0;
         }
 
-        PowerLimitSettingsConfig settings = config.PowerLimit with { Locked = false };
-        Result<Unit> save = store.Save(config with { PowerLimit = settings });
+        PowerLimitSettingsConfig settings = current with { Locked = false };
+        Result<Unit> save = store.Save(config.WithActiveProfileSettings(power: settings));
         output.Write(save.IsOk ? "已解除锁定" : $"保存失败：{save.Error}");
         return save.IsOk ? 0 : 3;
     }

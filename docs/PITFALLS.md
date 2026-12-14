@@ -189,6 +189,16 @@
   或干脆把文字拆到普通 `Label`（0.4.4 的 `ToggleSwitch` 采用后者）。
 - **圆角按钮不能只画圆角矩形**：`BackColor = Transparent` 的 Button 圆角外会露出黑块；必须先在 `OnPaint` 里用所在容器的
   实色铺满客户区再画圆角（见 `PillButton.FillSurfaceBackground`）。
+
+## P-20 · S2 · 方案内容扩展后旧配置的读取入口
+
+- **背景**：0.5.0 起 `FanProfileConfig` 多了可空 `PowerLimit` / `BatteryCharge`；旧配置只有顶层 `PowerLimit` / `BatteryCharge`。
+- **坑**：任何绕过 `JsonConfigStore.Load` 直接构造/反序列化 `AppConfig` 的路径，方案里的这两个字段都可能是 null；
+  直接用 `profile.PowerLimit.Pl1Watts` 会 NRE，或读到 null 后把全局设置写成空。
+- **做法**：统一用 `AppConfig.PowerLimitFor(profile)` / `BatteryChargeFor(profile)` 取有效值；`JsonConfigStore.Load` 调
+  `NormalizeProfiles()` 迁移并同步全局镜像；写回用 `ConfigDraftComposer` / `ProfileEditor.Update` / `WithActiveProfileSettings`。
+- **另一个坑**：配置文件实际是 **PascalCase**（`JsonSourceGenerationOptions` 未设命名策略）；测试里若用 camelCase
+  手写 JSON，会被当成非法/空配置回退——`ConfigTests` 里几条 `*_FallsBack` 用例就是这种“非法内容”样本。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。

@@ -29,6 +29,7 @@ internal sealed partial class MainForm : Form
         _config = loaded.Config;
         _store = new JsonConfigStore(JsonConfigStore.DefaultPath);
         _editingProfile = _config.ActiveProfile;
+        _lastRuntimeActive = _runtime.ActiveProfile;
 
         Text = "FanControl";
         Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? string.Empty);

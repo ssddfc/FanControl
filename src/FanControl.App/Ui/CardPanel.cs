@@ -4,14 +4,14 @@ using System.Drawing.Drawing2D;
 namespace FanControl.App.Ui;
 
 /// <summary>
-/// 悬浮圆角卡片：白色渐变表面 + 多层柔和投影；鼠标悬停时投影加深（抬升感，带动画）。
+/// 悬浮圆角卡片：白色表面 + 柔和的环境投影与贴边阴影；鼠标悬停时轻微放大、投影加深（动画）。
 /// 投影画在控件自身留白里，内容 Padding 会自动叠加投影留白（用 SetPadding 设置逻辑内边距）。
 /// </summary>
 internal sealed class CardPanel : Panel
 {
     private const int BaseRadius = 18;
-    private const int ShadowBase = 7;
-    private const int ShadowLayers = 6;
+    private const int ShadowBase = 10;
+    private const float HoverGrow = 3.5f;
 
     private readonly System.Windows.Forms.Timer _hoverTimer;
     private readonly System.Windows.Forms.Timer _animationTimer;
@@ -124,29 +124,49 @@ internal sealed class CardPanel : Panel
         RectangleF surface = new(shadow, shadow, Math.Max(2, Width - shadow * 2), Math.Max(2, Height - shadow * 2));
         float radius = BaseRadius * scale;
 
-        // 多层半透明圆角矩形叠加出柔和投影；悬停时投影更深、更远。
-        for (int i = ShadowLayers; i >= 1; i--)
+        // 悬停时卡片表面轻微放大并上移，投影同步加深。
+        float grow = _elevation * HoverGrow * scale;
+        surface.Inflate(grow, grow);
+        surface.Offset(0, -_elevation * 1.6f * scale);
+
+        // 环境投影：径向渐变从卡片中心向外衰减，边缘自然消失。
+        RectangleF ambient = RectangleF.Inflate(surface, 12f * scale + grow * 0.6f, 10f * scale + grow * 0.5f);
+        ambient.Offset(0, 8f * scale + _elevation * 3.5f * scale);
+        using (GraphicsPath ambientPath = RoundedRect(ambient, radius + 9f * scale))
+        using (PathGradientBrush ambientBrush = new(ambientPath))
         {
-            float grow = i * 1.15f * scale + _elevation * 1.2f * scale;
-            float offsetY = (2.2f + _elevation * 2.6f) * scale;
-            RectangleF layer = RectangleF.Inflate(surface, grow, grow * 0.85f);
-            layer.Offset(0, offsetY);
-            int alpha = (int)Math.Round(5 + _elevation * 4);
-            using GraphicsPath path = RoundedRect(layer, radius + grow * 0.6f);
-            using SolidBrush brush = new(Color.FromArgb(alpha, 0, 0, 0));
-            g.FillPath(brush, path);
+            ambientBrush.CenterPoint = new PointF(
+                surface.Left + surface.Width / 2f,
+                surface.Top + surface.Height / 2f + 2f * scale);
+            ambientBrush.CenterColor = Color.FromArgb((int)Math.Round(46 + _elevation * 26), 0, 0, 0);
+            ambientBrush.SurroundColors = new[] { Color.FromArgb(0, 0, 0, 0) };
+            g.FillPath(ambientBrush, ambientPath);
         }
 
-        // 卡片表面：极淡的上下渐变，提升"纸质/玻璃"层次。
-        using (GraphicsPath surfacePath = RoundedRect(surface, radius))
-        using (LinearGradientBrush brush = new(
-                   new PointF(surface.Left, surface.Top),
-                   new PointF(surface.Left, surface.Bottom),
-                   Color.White,
-                   _elevation > 0.01f ? Color.White : AppTheme.SurfaceSoft))
+        // 贴边阴影：让卡片与背景之间有清晰但很淡的接地感。
+        RectangleF contact = RectangleF.Inflate(surface, 2f * scale, 2f * scale);
+        contact.Offset(0, 2f * scale + _elevation * 1.5f * scale);
+        using (GraphicsPath contactPath = RoundedRect(contact, radius + 2f * scale))
+        using (SolidBrush contactBrush = new(Color.FromArgb((int)Math.Round(16 + _elevation * 10), 0, 0, 0)))
         {
-            g.FillPath(brush, surfacePath);
-            using Pen border = new(AppTheme.Border, Math.Max(1f, scale));
+            g.FillPath(contactBrush, contactPath);
+        }
+
+        // 卡片表面：顶部白、底部极淡灰，形成轻微的"浮起"质感。
+        using (GraphicsPath surfacePath = RoundedRect(surface, radius))
+        {
+            using (LinearGradientBrush brush = new(
+                       new PointF(surface.Left, surface.Top),
+                       new PointF(surface.Left, surface.Bottom + 1f),
+                       Color.White,
+                       AppTheme.SurfaceSoft))
+            {
+                g.FillPath(brush, surfacePath);
+            }
+
+            using Pen border = new(
+                _elevation > 0.5f ? Color.FromArgb(225, 228, 235) : AppTheme.Border,
+                Math.Max(1f, scale));
             g.DrawPath(border, surfacePath);
         }
     }

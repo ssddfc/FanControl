@@ -10,13 +10,18 @@ public static class ProfileEditor
 {
     public const int MaxNameLength = 24;
 
-    /// <summary>新建方案。成功时 newId 返回生成的 id；曲线方案复制默认曲线。</summary>
+    /// <summary>
+    /// 新建完整方案（风扇 + 功耗墙 + 电池）。成功时 newId 返回生成的 id；曲线方案复制默认曲线。
+    /// power/battery 为空时沿用配置的全局设置。
+    /// </summary>
     public static Result<AppConfig> Add(
         AppConfig config,
         string name,
         string kind,
         int? fixedRpm,
-        out string newId)
+        out string newId,
+        PowerLimitSettingsConfig? powerLimit = null,
+        BatteryChargeSettingsConfig? batteryCharge = null)
     {
         newId = string.Empty;
         string trimmed = (name ?? string.Empty).Trim();
@@ -48,14 +53,98 @@ public static class ProfileEditor
             rpm = value;
         }
 
+        PowerLimitSettingsConfig power = powerLimit ?? config.PowerLimit;
+        BatteryChargeSettingsConfig battery = batteryCharge ?? config.BatteryCharge;
+        AppError? settingError = PowerError(power) ?? BatteryError(battery);
+        if (settingError is not null)
+        {
+            return Fail(settingError);
+        }
+
         List<FanCurvePointConfig> curve = kind == ProfileKinds.Fixed
             ? new List<FanCurvePointConfig>()
             : AppConfig.CreateDefaultCurve();
 
         string id = NewId(config, kind);
-        FanProfileConfig created = new(id, trimmed, curve) { Kind = kind, FixedRpm = rpm };
+        FanProfileConfig created = new(id, trimmed, curve)
+        {
+            Kind = kind,
+            FixedRpm = rpm,
+            PowerLimit = power,
+            BatteryCharge = battery,
+        };
         List<FanProfileConfig> profiles = new(config.Profiles) { created };
         newId = id;
+        return Result<AppConfig>.Ok(config with { Profiles = profiles });
+    }
+
+    /// <summary>
+    /// 更新一个方案的全部内容：名称、风扇类型/固定转速、功耗墙、电池充电上限。
+    /// 曲线点仍由主窗口曲线编辑器维护：固定→曲线且无曲线点时补默认曲线，其余保留原曲线。
+    /// </summary>
+    public static Result<AppConfig> Update(
+        AppConfig config,
+        string id,
+        string name,
+        string kind,
+        int? fixedRpm,
+        PowerLimitSettingsConfig powerLimit,
+        BatteryChargeSettingsConfig batteryCharge)
+    {
+        int index = config.Profiles.FindIndex(p => p.Id == id);
+        if (index < 0)
+        {
+            return NotFound(id);
+        }
+
+        string trimmed = (name ?? string.Empty).Trim();
+        AppError? nameError = NameError(config, trimmed, excludeId: id);
+        if (nameError is not null)
+        {
+            return Fail(nameError);
+        }
+
+        if (!ProfileKinds.IsKnown(kind))
+        {
+            return Fail(Invalid($"未知方案类型：{kind}"));
+        }
+
+        int? rpm = null;
+        if (kind == ProfileKinds.Fixed)
+        {
+            if (fixedRpm is not { } value)
+            {
+                return Fail(Invalid("固定转速方案需要 fixedRpm"));
+            }
+
+            if (!TryValidateFixedRpm(value, out string? rpmError))
+            {
+                return Fail(Invalid(rpmError!));
+            }
+
+            rpm = value;
+        }
+
+        AppError? settingError = PowerError(powerLimit) ?? BatteryError(batteryCharge);
+        if (settingError is not null)
+        {
+            return Fail(settingError);
+        }
+
+        FanProfileConfig existing = config.Profiles[index];
+        List<FanCurvePointConfig> curve = kind == ProfileKinds.Curve && existing.Curve.Count == 0
+            ? AppConfig.CreateDefaultCurve()
+            : existing.Curve;
+        List<FanProfileConfig> profiles = new(config.Profiles);
+        profiles[index] = existing with
+        {
+            Name = trimmed,
+            Kind = kind,
+            FixedRpm = rpm,
+            Curve = curve,
+            PowerLimit = powerLimit,
+            BatteryCharge = batteryCharge,
+        };
         return Result<AppConfig>.Ok(config with { Profiles = profiles });
     }
 
@@ -179,6 +268,32 @@ public static class ProfileEditor
         }
 
         return true;
+    }
+
+    private static AppError? PowerError(PowerLimitSettingsConfig power)
+    {
+        PowerLimit limit = power.ToPowerLimit();
+        if (!PowerLimitRules.TryValidate(limit, out string? error))
+        {
+            return Invalid("PL 参数非法：" + error);
+        }
+
+        if (!PowerLimitRules.IsEncodableSeconds(limit.DurationSeconds))
+        {
+            return Invalid($"时间窗只能取 1/2/4/8/16 s（硬件编码限制）：{limit.DurationSeconds}");
+        }
+
+        return null;
+    }
+
+    private static AppError? BatteryError(BatteryChargeSettingsConfig battery)
+    {
+        if (battery.Enabled && !BatteryChargeRules.TryValidate(battery.LimitPercent, out string? error))
+        {
+            return Invalid("电池充电上限非法：" + error);
+        }
+
+        return null;
     }
 
     private static AppError? NameError(AppConfig config, string trimmed, string? excludeId)

@@ -15,6 +15,8 @@ internal sealed partial class MainForm
     private readonly PillButton _revertAllButton = new();
     private readonly PillButton _logButton = new();
     private readonly Label _dirtyLabel = new();
+    private readonly TableLayoutPanel _headerTitleBlock = new();
+    private readonly FlowLayoutPanel _headerToolbar = new();
 
     private readonly CardPanel _curveCard = new();
     private readonly Label _curveTitle = new();
@@ -33,7 +35,6 @@ internal sealed partial class MainForm
     private readonly CheckBox _batteryEnabled = new ToggleSwitch();
     private readonly PercentSlider _batterySlider = new();
     private readonly Label _batteryPercent = new();
-    private readonly PillButton _batteryApply = new();
 
     private readonly CardPanel _statusBar = new();
     private readonly StatusDot _statusDot = new();
@@ -53,7 +54,14 @@ internal sealed partial class MainForm
     private bool _applying;
     private bool _dirty;
     private bool _suppressCheckboxSync;
+    private string? _lastRuntimeActive;
     private PowerLimitState? _lastReadPower;
+
+    private FanProfileConfig? EditingProfile => _config.FindProfile(_editingProfile);
+
+    private PowerLimitSettingsConfig EditingPower => _config.PowerLimitFor(EditingProfile);
+
+    private BatteryChargeSettingsConfig EditingBattery => _config.BatteryChargeFor(EditingProfile);
 
     private void AddLog(string message)
     {

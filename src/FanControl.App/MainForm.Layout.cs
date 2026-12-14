@@ -5,7 +5,7 @@ namespace FanControl.App;
 internal sealed partial class MainForm
 {
     private const int WideBreakpoint = 760;
-    private const int StatusBarHeight = 96;
+    private const int StatusBarHeight = 100;
 
     private void BuildLayout()
     {
@@ -96,6 +96,7 @@ internal sealed partial class MainForm
 
         _wide = wide;
         SuspendLayout();
+        ConfigureHeaderLayout(wide);
         _wideBody.Visible = wide;
         _narrowBody.Visible = !wide;
         _wideBody.Controls.Clear();

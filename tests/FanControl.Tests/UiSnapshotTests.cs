@@ -41,6 +41,8 @@ public static class UiSnapshotTests
 
                 MakeDirty(form);
                 Capture(form, 1120, 780, Path.Combine(root, "07-wide-dirty.png"), Path.Combine(root, "07-wide-dirty.bounds.txt"));
+                ForceCardHover(form);
+                Capture(form, 1120, 780, Path.Combine(root, "08-wide-hover.png"), Path.Combine(root, "08-wide-hover.bounds.txt"));
             }
 
             AppConfig fixedConfig = WithFixedProfile();
@@ -83,6 +85,52 @@ public static class UiSnapshotTests
         if (field?.GetValue(form) is NumericUpDown pl1)
         {
             pl1.Value = Math.Min(pl1.Maximum, pl1.Value + 1);
+        }
+    }
+
+    /// <summary>只用于快照：把卡片置于悬停抬升状态（真实鼠标悬停时由 CardPanel 自己驱动）。</summary>
+    private static void ForceCardHover(MainForm form)
+    {
+        foreach (Control control in Descendants(form))
+        {
+            if (control.GetType().Name != "CardPanel")
+            {
+                continue;
+            }
+
+            Type type = control.GetType();
+            FieldInfo? hover = type.GetField("_hover", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo? target = type.GetField("_elevationTarget", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo? elevation = type.GetField("_elevation", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (target is null || elevation is null)
+            {
+                continue;
+            }
+
+            hover?.SetValue(control, true);
+            target.SetValue(control, 1f);
+            elevation.SetValue(control, 1f);
+            foreach (FieldInfo timerField in type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+            {
+                if (timerField.FieldType == typeof(System.Windows.Forms.Timer))
+                {
+                    (timerField.GetValue(control) as System.Windows.Forms.Timer)?.Stop();
+                }
+            }
+
+            control.Invalidate();
+        }
+    }
+
+    private static IEnumerable<Control> Descendants(Control root)
+    {
+        foreach (Control child in root.Controls)
+        {
+            yield return child;
+            foreach (Control grandchild in Descendants(child))
+            {
+                yield return grandchild;
+            }
         }
     }
 

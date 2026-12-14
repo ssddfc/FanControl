@@ -38,8 +38,10 @@ internal static class BatteryCommand
     {
         JsonConfigStore store = new(JsonConfigStore.DefaultPath);
         ConfigLoadResult loaded = store.Load();
-        output.Write(loaded.Config.BatteryCharge.Enabled
-            ? $"配置：启用，上限 {loaded.Config.BatteryCharge.LimitPercent}%"
+        BatteryChargeSettingsConfig current = loaded.Config.BatteryChargeFor(
+            loaded.Config.FindProfile(loaded.Config.ActiveProfile));
+        output.Write(current.Enabled
+            ? $"配置：启用，上限 {current.LimitPercent}%"
             : "配置：关闭（充满 100%）");
 
         Result<InpOutClient> port = InpOutClient.Open();
@@ -144,13 +146,15 @@ internal static class BatteryCommand
         output.Write(
             $"写入后：enabled={state.Value.Enabled}  下限={state.Value.LowerPercent}%  上限={state.Value.UpperPercent}%");
 
+        BatteryChargeSettingsConfig current = loaded.Config.BatteryChargeFor(
+            loaded.Config.FindProfile(loaded.Config.ActiveProfile));
         BatteryChargeSettingsConfig battery = new()
         {
             Enabled = enabled,
-            LimitPercent = enabled ? percent : loaded.Config.BatteryCharge.LimitPercent,
+            LimitPercent = enabled ? percent : current.LimitPercent,
         };
 
-        Result<Unit> save = store.Save(loaded.Config with { BatteryCharge = battery });
+        Result<Unit> save = store.Save(loaded.Config.WithActiveProfileSettings(battery: battery));
         output.Write(save.IsOk ? "已保存配置" : $"写入成功但保存配置失败：{save.Error}");
         return save.IsOk ? 0 : 3;
     }
