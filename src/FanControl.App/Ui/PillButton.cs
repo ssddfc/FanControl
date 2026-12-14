@@ -4,15 +4,13 @@ using System.Drawing.Drawing2D;
 namespace FanControl.App.Ui;
 
 /// <summary>
-/// 圆角按钮：主按钮为强调蓝实心，其余为白底细边框；悬停/按下有颜色过渡与轻微下沉。
+/// 圆角按钮：主按钮为强调蓝实心，其余为白底细边框；悬停/按下只有即时颜色变化，没有过渡动画。
 /// 保留 Button 基类（Keyboard 激活、Enabled、Click 等语义不变）。
 /// </summary>
 internal sealed class PillButton : Button
 {
     private bool _hover;
     private bool _pressed;
-    private float _hoverAmount;
-    private System.Windows.Forms.Timer? _animation;
 
     public PillButton()
     {
@@ -31,28 +29,11 @@ internal sealed class PillButton : Button
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Primary { get; set; }
 
-    protected override void OnPaintBackground(PaintEventArgs pevent)
-    {
-        // 自绘圆角背景；先铺上所在容器的底色，避免圆角外露出黑块。
-        Color background = AppTheme.Window;
-        for (Control? parent = Parent; parent is not null; parent = parent.Parent)
-        {
-            if (parent.BackColor.A == 255)
-            {
-                background = parent.BackColor;
-                break;
-            }
-        }
-
-        using SolidBrush brush = new(background);
-        pevent.Graphics.FillRectangle(brush, ClientRectangle);
-    }
-
     protected override void OnMouseEnter(EventArgs e)
     {
         base.OnMouseEnter(e);
         _hover = true;
-        StartAnimation();
+        Invalidate();
     }
 
     protected override void OnMouseLeave(EventArgs e)
@@ -60,7 +41,7 @@ internal sealed class PillButton : Button
         base.OnMouseLeave(e);
         _hover = false;
         _pressed = false;
-        StartAnimation();
+        Invalidate();
     }
 
     protected override void OnMouseDown(MouseEventArgs mevent)
@@ -107,16 +88,16 @@ internal sealed class PillButton : Button
         if (!Enabled)
         {
             back = Primary ? Color.FromArgb(176, 199, 224) : Color.FromArgb(246, 246, 249);
-            fore = Primary ? Color.FromArgb(255, 255, 255) : AppTheme.TextTertiary;
+            fore = Primary ? Color.White : AppTheme.TextTertiary;
         }
         else if (Primary)
         {
-            back = _pressed ? AppTheme.AccentDown : Blend(AppTheme.Accent, AppTheme.AccentHover, _hoverAmount);
+            back = _pressed ? AppTheme.AccentDown : _hover ? AppTheme.AccentHover : AppTheme.Accent;
             fore = Color.White;
         }
         else
         {
-            back = _pressed ? AppTheme.Down : Blend(AppTheme.Surface, AppTheme.Hover, _hoverAmount);
+            back = _pressed ? AppTheme.Down : _hover ? AppTheme.Hover : AppTheme.Surface;
             fore = AppTheme.Text;
         }
 
@@ -157,56 +138,6 @@ internal sealed class PillButton : Button
 
         using SolidBrush brush = new(background);
         g.FillRectangle(brush, ClientRectangle);
-    }
-
-    private static Color Blend(Color from, Color to, float amount)
-    {
-        amount = Math.Clamp(amount, 0f, 1f);
-        return Color.FromArgb(
-            (int)Math.Round(from.R + (to.R - from.R) * amount),
-            (int)Math.Round(from.G + (to.G - from.G) * amount),
-            (int)Math.Round(from.B + (to.B - from.B) * amount));
-    }
-
-    private void StartAnimation()
-    {
-        if (_animation is null)
-        {
-            _animation = new System.Windows.Forms.Timer { Interval = 16 };
-            _animation.Tick += (_, _) => Tick();
-        }
-
-        if (!_animation.Enabled)
-        {
-            _animation.Start();
-        }
-    }
-
-    private void Tick()
-    {
-        float target = _hover && Enabled ? 1f : 0f;
-        float delta = target - _hoverAmount;
-        if (Math.Abs(delta) < 0.04f)
-        {
-            _hoverAmount = target;
-            _animation?.Stop();
-        }
-        else
-        {
-            _hoverAmount += delta * 0.25f;
-        }
-
-        Invalidate();
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _animation?.Dispose();
-        }
-
-        base.Dispose(disposing);
     }
 
     private static GraphicsPath RoundedRect(RectangleF rect, float radius)

@@ -3,16 +3,13 @@ using System.Drawing.Drawing2D;
 
 namespace FanControl.App.Ui;
 
-/// <summary>极简百分比滑块：拖动 / 点击 / 方向键调整；悬停与拖动时拇指放大（动画）。</summary>
+/// <summary>极简百分比滑块：拖动 / 点击 / 方向键调整；无动画，拇指固定大小。</summary>
 internal sealed class PercentSlider : Control
 {
-    private readonly System.Windows.Forms.Timer _animation;
     private int _minimum = 80;
     private int _maximum = 100;
     private int _value = 80;
     private bool _dragging;
-    private bool _hover;
-    private float _emphasis;
 
     public PercentSlider()
     {
@@ -24,8 +21,6 @@ internal sealed class PercentSlider : Control
         Cursor = Cursors.Hand;
         BackColor = Color.Transparent;
         Height = 28;
-        _animation = new System.Windows.Forms.Timer { Interval = 16 };
-        _animation.Tick += (_, _) => Tick();
     }
 
     public event EventHandler? ValueChanged;
@@ -101,20 +96,6 @@ internal sealed class PercentSlider : Control
         }
     }
 
-    protected override void OnMouseEnter(EventArgs e)
-    {
-        base.OnMouseEnter(e);
-        _hover = true;
-        StartAnimation();
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        base.OnMouseLeave(e);
-        _hover = false;
-        StartAnimation();
-    }
-
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
@@ -124,7 +105,6 @@ internal sealed class PercentSlider : Control
             Capture = true;
             Focus();
             SetFromX(e.X);
-            StartAnimation();
         }
     }
 
@@ -144,33 +124,7 @@ internal sealed class PercentSlider : Control
         {
             _dragging = false;
             Capture = false;
-            StartAnimation();
         }
-    }
-
-    private void StartAnimation()
-    {
-        if (!_animation.Enabled)
-        {
-            _animation.Start();
-        }
-    }
-
-    private void Tick()
-    {
-        float target = (_hover || _dragging) && Enabled ? 1f : 0f;
-        float delta = target - _emphasis;
-        if (Math.Abs(delta) < 0.03f)
-        {
-            _emphasis = target;
-            _animation.Stop();
-        }
-        else
-        {
-            _emphasis += delta * 0.25f;
-        }
-
-        Invalidate();
     }
 
     private void SetFromX(int x)
@@ -207,7 +161,7 @@ internal sealed class PercentSlider : Control
         double ratio = (_maximum - _minimum) <= 0
             ? 0
             : (_value - _minimum) / (double)(_maximum - _minimum);
-        int thumbDiameter = (int)Math.Round((18 + 2 * _emphasis) * scale);
+        int thumbDiameter = (int)Math.Round(18 * scale);
         int thumbX = trackLeft + (int)Math.Round(trackWidth * ratio);
 
         if (thumbX > trackLeft)
@@ -226,16 +180,6 @@ internal sealed class PercentSlider : Control
             g.FillEllipse(thumbBrush, thumb);
             g.DrawEllipse(thumbPen, thumb);
         }
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _animation.Dispose();
-        }
-
-        base.Dispose(disposing);
     }
 
     private static GraphicsPath RoundedRect(RectangleF rect, float radius)

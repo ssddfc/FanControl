@@ -199,6 +199,13 @@
   `NormalizeProfiles()` 迁移并同步全局镜像；写回用 `ConfigDraftComposer` / `ProfileEditor.Update` / `WithActiveProfileSettings`。
 - **另一个坑**：配置文件实际是 **PascalCase**（`JsonSourceGenerationOptions` 未设命名策略）；测试里若用 camelCase
   手写 JSON，会被当成非法/空配置回退——`ConfigTests` 里几条 `*_FallsBack` 用例就是这种“非法内容”样本。
+
+## P-21 · S3 · WinForms 自绘卡片不要做缩放/投影动画
+
+- **症状**：卡片悬停“放大”只放大了背景表面，里面的子控件不跟着缩放，看起来像内边距被压扁；自绘多层投影在浅色背景上容易脏；
+  开关的“内阴影”线在 200% DPI 实机上被看成开关底部多了一条横线。
+- **结论**（0.5.1）：按用户要求全部取消——卡片改为扁平白底 + 细边框，按钮只保留即时颜色变化，开关为纯色轨道 + 白圆钮，滑块静态；
+  曲线当前工作点直接跟随实时值。WinForms 子控件是独立窗口，缩放/投影类动画要么只作用于背景，要么需要整套自定义控件，成本高且易出伪影。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。

@@ -5,7 +5,7 @@ namespace FanControl.App;
 internal sealed partial class MainForm
 {
     private const int WideBreakpoint = 760;
-    private const int StatusBarHeight = 100;
+    private const int StatusBarHeight = 92;
 
     private void BuildLayout()
     {
