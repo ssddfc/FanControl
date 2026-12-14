@@ -1,4 +1,6 @@
+using System.Windows.Forms;
 using FanControl.Abstractions;
+using FanControl.App.Ui;
 
 namespace FanControl.App;
 
@@ -7,82 +9,95 @@ internal sealed partial class MainForm
     private void BuildHeader()
     {
         _title.Text = "FanControl";
-        _title.Font = new Font("Microsoft YaHei UI", 15F, FontStyle.Bold);
+        _title.Font = AppTheme.TitleFont();
         _title.AutoSize = true;
-        _title.Margin = new Padding(0, 0, LogicalToDeviceUnits(18), 0);
-        _title.ForeColor = Color.FromArgb(30, 32, 38);
+        _title.ForeColor = AppTheme.Text;
 
-        _enableCheck.Text = "启用风扇控制";
-        _enableCheck.AutoSize = true;
-        _enableCheck.Anchor = AnchorStyles.Left;
-        _enableCheck.Margin = new Padding(0, 0, LogicalToDeviceUnits(12), 0);
-        _enableCheck.CheckedChanged += (_, _) => ToggleEnableView(_enableCheck.Checked);
+        _subtitle.Text = "星耀14 · P916F-PTL · 风扇 / 功耗 / 电池";
+        _subtitle.Font = AppTheme.SmallFont();
+        _subtitle.AutoSize = true;
+        _subtitle.ForeColor = AppTheme.TextSecondary;
 
-        _profiles.DropDownStyle = ComboBoxStyle.DropDownList;
-        _profiles.Width = LogicalToDeviceUnits(200);
-        _profiles.DropDownWidth = LogicalToDeviceUnits(260);
-        _profiles.Anchor = AnchorStyles.Right;
-        _profiles.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
-        _profiles.SelectedIndexChanged += (_, _) => OnProfileSelected();
-
-        _manageButton.Text = "管理…";
-        _manageButton.Width = LogicalToDeviceUnits(68);
-        _manageButton.Height = LogicalToDeviceUnits(26);
-        _manageButton.Anchor = AnchorStyles.Right;
-        _manageButton.Margin = Padding.Empty;
-        _manageButton.Click += (_, _) => OpenProfileManager();
-
-        _applyAllButton.Text = "应用全部";
-        _applyAllButton.Width = LogicalToDeviceUnits(84);
-        _applyAllButton.Height = LogicalToDeviceUnits(26);
-        _applyAllButton.Anchor = AnchorStyles.Right;
-        _applyAllButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
-        _applyAllButton.Enabled = false;
-        _applyAllButton.Click += (_, _) => ApplyAllFromUi();
-
-        _revertAllButton.Text = "撤销";
-        _revertAllButton.Width = LogicalToDeviceUnits(68);
-        _revertAllButton.Height = LogicalToDeviceUnits(26);
-        _revertAllButton.Anchor = AnchorStyles.Right;
-        _revertAllButton.Margin = Padding.Empty;
-        _revertAllButton.Enabled = false;
-        _revertAllButton.Click += (_, _) => RevertAllFromUi();
+        TableLayoutPanel titleBlock = new()
+        {
+            AutoSize = true,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty,
+            Anchor = AnchorStyles.Left,
+        };
+        titleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        titleBlock.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        titleBlock.Controls.Add(_title, 0, 0);
+        titleBlock.Controls.Add(_subtitle, 0, 1);
 
         _dirtyLabel.AutoSize = false;
         _dirtyLabel.Dock = DockStyle.Fill;
         _dirtyLabel.AutoEllipsis = true;
-        _dirtyLabel.TextAlign = ContentAlignment.MiddleLeft;
-        _dirtyLabel.Font = new Font("Microsoft YaHei UI", 8.25F);
-        _dirtyLabel.ForeColor = Color.FromArgb(120, 122, 132);
-        _dirtyLabel.Margin = new Padding(0, LogicalToDeviceUnits(2), 0, 0);
+        _dirtyLabel.TextAlign = ContentAlignment.MiddleRight;
+        _dirtyLabel.Font = AppTheme.SmallFont();
+        _dirtyLabel.ForeColor = AppTheme.TextSecondary;
+        _dirtyLabel.Margin = new Padding(0, 0, LogicalToDeviceUnits(14), 0);
         _dirtyLabel.Text = string.Empty;
+
+        _revertAllButton.Text = "撤销";
+        _revertAllButton.Width = LogicalToDeviceUnits(64);
+        _revertAllButton.Height = LogicalToDeviceUnits(30);
+        AppTheme.StyleButton(_revertAllButton);
+        _revertAllButton.Enabled = false;
+        _revertAllButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        _revertAllButton.Click += (_, _) => RevertAllFromUi();
+
+        _applyAllButton.Text = "应用全部";
+        _applyAllButton.Width = LogicalToDeviceUnits(88);
+        _applyAllButton.Height = LogicalToDeviceUnits(30);
+        AppTheme.StyleButton(_applyAllButton, primary: true);
+        _applyAllButton.Enabled = false;
+        _applyAllButton.Margin = Padding.Empty;
+        _applyAllButton.Click += (_, _) => ApplyAllFromUi();
+
+        _logButton.Text = "运行日志";
+        _logButton.Width = LogicalToDeviceUnits(84);
+        _logButton.Height = LogicalToDeviceUnits(30);
+        AppTheme.StyleButton(_logButton);
+        _logButton.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+        _logButton.Click += (_, _) => OpenLogWindow();
+
+        FlowLayoutPanel buttons = new()
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Anchor = AnchorStyles.Right,
+            Margin = Padding.Empty,
+        };
+        buttons.Controls.Add(_logButton);
+        buttons.Controls.Add(_revertAllButton);
+        buttons.Controls.Add(_applyAllButton);
 
         _header.Dock = DockStyle.Fill;
         _header.AutoSize = true;
-        _header.ColumnCount = 5;
-        _header.RowCount = 2;
-        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _header.ColumnCount = 3;
+        _header.RowCount = 1;
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        _header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _header.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
         _header.Margin = new Padding(
-            LogicalToDeviceUnits(16), LogicalToDeviceUnits(12), LogicalToDeviceUnits(16), LogicalToDeviceUnits(4));
+            LogicalToDeviceUnits(18), LogicalToDeviceUnits(14), LogicalToDeviceUnits(18), LogicalToDeviceUnits(6));
+        _header.Padding = Padding.Empty;
 
-        _header.Controls.Add(_title, 0, 0);
-        _header.Controls.Add(_enableCheck, 1, 0);
-        _header.Controls.Add(_profiles, 3, 0);
-        _header.Controls.Add(_manageButton, 4, 0);
+        _header.Controls.Add(titleBlock, 0, 0);
+        _header.Controls.Add(_dirtyLabel, 1, 0);
+        _header.Controls.Add(buttons, 2, 0);
 
-        _header.Controls.Add(_dirtyLabel, 0, 1);
-        _header.SetColumnSpan(_dirtyLabel, 3);
-        _header.Controls.Add(_applyAllButton, 3, 1);
-        _header.Controls.Add(_revertAllButton, 4, 1);
-
-        RefreshProfileCombo();
         UpdateDirtyUi();
+    }
+
+    private void OpenLogWindow()
+    {
+        using LogWindow window = new(_logList.Items.Cast<string>());
+        window.ShowDialog(this);
     }
 
     private void OnProfileSelected()

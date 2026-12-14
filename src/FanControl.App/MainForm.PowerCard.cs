@@ -1,7 +1,6 @@
 using FanControl.Abstractions;
+using FanControl.App.Ui;
 using FanControl.Domain;
-using FanControl.Drivers;
-using FanControl.Engine;
 
 namespace FanControl.App;
 
@@ -9,24 +8,20 @@ internal sealed partial class MainForm
 {
     private void BuildPowerCard()
     {
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 6 };
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 4 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(26)));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(30)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(20)));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(34)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(32)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(28)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        Label title = CardTitle("PL 功耗墙");
+        Label title = CardTitle("功耗墙 PL");
+        title.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(6));
         layout.Controls.Add(title, 0, 0);
         layout.SetColumnSpan(title, 3);
 
-        // 数值框不用 Dock=Fill：列宽变窄时 NumericUpDown 不会缩到首选宽度以下，
-        // 会溢出到下一列（宽屏左栏 36% 实测重叠）。固定宽度 + 左对齐最稳。
-        // 上下限只来自 PowerLimitRules，UI 不再自己写字面量：PL1 最高 38 W 只有一处定义。
         ConfigurePowerInput(_pl1, (int)PowerLimitRules.MinPl1, (int)PowerLimitRules.MaxPl1, 30, 0.5m, 1);
         ConfigurePowerInput(_pl2, (int)PowerLimitRules.MinPl2, (int)PowerLimitRules.MaxPl2, 38, 0.5m, 1);
         ConfigurePowerInput(_plSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds, 8, 1m, 0);
@@ -38,63 +33,36 @@ internal sealed partial class MainForm
         layout.Controls.Add(_pl2, 1, 2);
         layout.Controls.Add(_plSeconds, 2, 2);
 
-        _plRead.Text = "读取";
-        _plRead.Width = LogicalToDeviceUnits(64);
-        _plRead.Height = LogicalToDeviceUnits(26);
-        _plRead.Click += (_, _) => ReadPowerLimits();
-
-        _plLock.Text = "锁定并监视漂移（每 10 s）";
-        _plLock.AutoSize = true;
+        // 锁定开关紧跟在它控制的 PL 参数下面
+        _plLock.Size = new Size(LogicalToDeviceUnits(42), LogicalToDeviceUnits(22));
         _plLock.Anchor = AnchorStyles.Left;
-        _plLock.Margin = new Padding(LogicalToDeviceUnits(3), 0, 0, 0);
-
-        FlowLayoutPanel actions = new()
+        _plLock.Margin = new Padding(LogicalToDeviceUnits(2), LogicalToDeviceUnits(4), LogicalToDeviceUnits(8), 0);
+        Label lockLabel = new()
+        {
+            Text = "锁定并监视漂移（每 10 s）",
+            AutoSize = true,
+            Font = AppTheme.BodyFont(),
+            ForeColor = AppTheme.Text,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, LogicalToDeviceUnits(4), 0, 0),
+            Cursor = Cursors.Hand,
+        };
+        lockLabel.Click += (_, _) => _plLock.Checked = !_plLock.Checked;
+        FlowLayoutPanel lockRow = new()
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            Margin = Padding.Empty,
-        };
-        actions.Controls.Add(_plRead);
-        Label applyHint = new()
-        {
-            Text = "仅 1/2/4/8/16 s",
             AutoSize = true,
-            ForeColor = Color.FromArgb(120, 122, 132),
-            Font = new Font("Microsoft YaHei UI", 8.25F),
-            Margin = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(7), 0, 0),
+            Margin = new Padding(0, LogicalToDeviceUnits(12), 0, 0),
         };
-        actions.Controls.Add(applyHint);
-        layout.Controls.Add(actions, 0, 3);
-        layout.SetColumnSpan(actions, 3);
-        layout.Controls.Add(_plLock, 0, 4);
-        layout.SetColumnSpan(_plLock, 3);
+        lockRow.Controls.Add(_plLock);
+        lockRow.Controls.Add(lockLabel);
+        layout.Controls.Add(lockRow, 0, 3);
+        layout.SetColumnSpan(lockRow, 3);
 
-        _plCurrent.AutoSize = true;
-        _plCurrent.Text = "当前：未读取";
-        _plState.AutoSize = false;
-        _plState.Dock = DockStyle.Top;
-        _plState.Height = LogicalToDeviceUnits(20);
-        _plState.AutoEllipsis = true;
-        _plState.Visible = false;
-        _plState.ForeColor = Color.FromArgb(120, 122, 132);
-        _plWatchdog.AutoSize = false;
-        _plWatchdog.Dock = DockStyle.Top;
-        _plWatchdog.Height = LogicalToDeviceUnits(34);
-        _plWatchdog.AutoEllipsis = true;
-        _plWatchdog.ForeColor = Color.FromArgb(120, 122, 132);
-        _plWatchdog.Font = new Font("Microsoft YaHei UI", 8.25F);
-        _plWatchdog.Text = "看门狗：未锁定";
-
-        TableLayoutPanel info = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
-        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        info.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        info.Controls.Add(_plCurrent, 0, 0);
-        info.Controls.Add(_plState, 0, 1);
-        info.Controls.Add(_plWatchdog, 0, 2);
-        layout.Controls.Add(info, 0, 5);
-        layout.SetColumnSpan(info, 3);
+        _powerCard.Padding = new Padding(LogicalToDeviceUnits(18));
+        _powerCard.Controls.Add(layout);
 
         _pl1.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl1Watts, PowerLimitRules.MinPl1, PowerLimitRules.MaxPl1);
         _pl2.Value = (decimal)Math.Clamp(_config.PowerLimit.Pl2Watts, PowerLimitRules.MinPl2, PowerLimitRules.MaxPl2);
@@ -102,7 +70,7 @@ internal sealed partial class MainForm
             _config.PowerLimit.DurationSeconds, PowerLimitRules.MinSeconds, PowerLimitRules.MaxSeconds);
         _plLock.Checked = _config.PowerLimit.Locked;
 
-        // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用」。
+        // 值变化只影响草稿；真正写硬件/落盘统一走顶部「应用全部」。
         _pl1.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
         _pl2.ValueChanged += (_, _) => MarkDirtyUnlessSyncing();
         _plSeconds.ValueChanged += (_, _) =>
@@ -118,9 +86,6 @@ internal sealed partial class MainForm
             MarkDirtyUnlessSyncing();
         };
         _plLock.CheckedChanged += (_, _) => MarkDirtyUnlessSyncing();
-
-        _powerCard.Padding = new Padding(LogicalToDeviceUnits(14));
-        _powerCard.Controls.Add(layout);
     }
 
     private void ConfigurePowerInput(
@@ -136,6 +101,9 @@ internal sealed partial class MainForm
         input.Value = value;
         input.Increment = increment;
         input.DecimalPlaces = decimalPlaces;
+        input.BorderStyle = BorderStyle.FixedSingle;
+        input.BackColor = AppTheme.Surface;
+        input.Font = AppTheme.BodyFont();
         input.Width = LogicalToDeviceUnits(96);
         input.Anchor = AnchorStyles.Left;
         input.Margin = new Padding(LogicalToDeviceUnits(3), 0, 0, 0);
@@ -145,8 +113,8 @@ internal sealed partial class MainForm
     {
         Text = text,
         AutoSize = true,
-        ForeColor = Color.FromArgb(110, 112, 122),
-        Font = new Font("Microsoft YaHei UI", 8.25F),
+        ForeColor = AppTheme.TextSecondary,
+        Font = AppTheme.SmallFont(),
         Margin = new Padding(LogicalToDeviceUnits(3), LogicalToDeviceUnits(2), 0, 0),
     };
 
@@ -158,29 +126,7 @@ internal sealed partial class MainForm
         }
     }
 
-    private void ReadPowerLimits() => RunPower(
-        "读取 PL",
-        () =>
-        {
-            Result<MsrPowerLimit> created = MsrPowerLimit.Create();
-            if (!created.IsOk)
-            {
-                return "读取 PL 失败：" + created.Error!.Message;
-            }
-
-            using MsrPowerLimit power = created.Value;
-            Result<PowerLimitState> state = power.Read();
-            if (!state.IsOk)
-            {
-                return "读取 PL 失败：" + state.Error!.Message;
-            }
-
-            _lastReadPower = state.Value;
-            return $"当前 PL1 {state.Value.Pl1Watts:0.#} W / PL2 {state.Value.Pl2Watts:0.#} W / " +
-                   $"{state.Value.DurationSeconds:0.#} s";
-        },
-        () => RefreshReadValues(fromApply: false));
-
+    /// <summary>把「读取全部」或「应用全部」后的 PL 回读值同步到输入框。</summary>
     private void RefreshReadValues(bool fromApply)
     {
         if (_lastReadPower is not { } state)
@@ -202,8 +148,6 @@ internal sealed partial class MainForm
         {
             _syncingPower = false;
         }
-
-        _plCurrent.Text = $"当前：PL1 {state.Pl1Watts:0.#} W / PL2 {state.Pl2Watts:0.#} W / {state.DurationSeconds:0.#} s";
 
         if (!fromApply)
         {

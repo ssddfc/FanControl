@@ -1,3 +1,4 @@
+using FanControl.Abstractions;
 using FanControl.App.Ui;
 using FanControl.Domain;
 
@@ -6,15 +7,14 @@ namespace FanControl.App;
 internal sealed partial class MainForm
 {
     private readonly Label _title = new();
-    private readonly CheckBox _enableCheck = new();
+    private readonly Label _subtitle = new();
+    private readonly CheckBox _enableCheck = new ToggleSwitch();
     private readonly ComboBox _profiles = new();
     private readonly Button _manageButton = new();
     private readonly Button _applyAllButton = new();
     private readonly Button _revertAllButton = new();
+    private readonly Button _logButton = new();
     private readonly Label _dirtyLabel = new();
-
-    private readonly CardPanel _statusCard = new();
-    private readonly Label _statusText = new();
 
     private readonly CardPanel _curveCard = new();
     private readonly Label _curveTitle = new();
@@ -27,20 +27,23 @@ internal sealed partial class MainForm
     private readonly NumericUpDown _pl1 = new();
     private readonly NumericUpDown _pl2 = new();
     private readonly NumericUpDown _plSeconds = new();
-    private readonly Button _plRead = new();
-    private readonly CheckBox _plLock = new();
-    private readonly Label _plCurrent = new();
-    private readonly Label _plState = new();
-    private readonly Label _plWatchdog = new();
+    private readonly CheckBox _plLock = new ToggleSwitch();
 
     private readonly CardPanel _batteryCard = new();
-    private readonly CheckBox _batteryEnabled = new();
-    private readonly NumericUpDown _batteryPercent = new();
+    private readonly CheckBox _batteryEnabled = new ToggleSwitch();
+    private readonly PercentSlider _batterySlider = new();
+    private readonly Label _batteryPercent = new();
     private readonly Button _batteryApply = new();
-    private readonly Label _batteryState = new();
 
-    private readonly CardPanel _logCard = new();
+    private readonly Panel _statusBar = new();
+    private readonly StatusDot _statusDot = new();
+    private readonly Label _statusText = new();
+    private readonly Label _statusInfo = new();
+    private readonly Label _plWatchdog = new();
+    private readonly Button _readButton = new();
+
     private readonly ListBox _logList = new();
+    private readonly TableLayoutPanel _rightStack = new();
 
     private bool _updatingProfiles;
     private bool _syncingProfile;
@@ -55,7 +58,7 @@ internal sealed partial class MainForm
     private void AddLog(string message)
     {
         _logList.Items.Insert(0, $"{DateTime.Now:HH:mm:ss}  {message}");
-        while (_logList.Items.Count > 200)
+        while (_logList.Items.Count > 400)
         {
             _logList.Items.RemoveAt(_logList.Items.Count - 1);
         }
@@ -71,8 +74,8 @@ internal sealed partial class MainForm
     private void StyleCardTitle(Label label, string text)
     {
         label.Text = text;
-        label.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
+        label.Font = AppTheme.SectionFont();
         label.AutoSize = true;
-        label.ForeColor = Color.FromArgb(30, 32, 38);
+        label.ForeColor = AppTheme.Text;
     }
 }

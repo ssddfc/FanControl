@@ -171,6 +171,15 @@
 - **2026-12-14 插电验证**：上限 88% 时，插入电源后 Windows 读数停在 87%（`AC=True Charging=False ChargeRate=0`，
   与设定值差 1%，和 xingyao-perf 的 80%→79% 一致）；临时改 90% 后 20 s 内恢复充电（ChargeRate≈34.9 W），
   改回 88% 后 12 s 内停止（ChargeRate=0）。
+
+## P-18 · S2 · 最小化再还原后主窗口布局错乱
+
+- **症状**：主窗口最小化后切回，卡片变大/内容溢出窗口底部、电池卡片消失，需再切换一次才恢复。
+- **根因**：`MainForm.OnResize` 在最小化期间也调用 `ApplyBreakpoint`，用最小化时的 0/异常宽度重算宽窄断点，
+  并把 `AutoScroll`/`AutoSize`/`Dock` 切到窄屏模式；还原时 `_wide` 缓存与容器状态不同步，布局错位。
+- **做法**（0.4.3）：`OnResize` 在 `WindowState == Minimized` 时直接返回；`ApplyBreakpoint` 也忽略最小化状态；
+  滚动从窗体移到 `_content` 面板，状态栏固定在窗口底部，不再依赖 `AutoSize`/`Dock=Top` 切换。
+- **证据**：2026-12-14 用户复现，截图 `diag\ui-before.png`（溢出）对比修复后 `diag\ui-after-restore.png`（正常）。
 - **证据**：2026-12-14 探测报告 `artifacts\ec-battery-probe\ec-probe-20261214-190808.txt`
   （PM2 0x80 全 0）、`ec-probe-20261214-190933.txt`（ACPI 0x66/0x62 OBF 超时）；
   `Get-CimClass root\wmi AcpiTest_MULong` → 不存在；`Win32_PnPEntity` 无 `INOU*`。

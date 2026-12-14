@@ -1,72 +1,105 @@
 using FanControl.Abstractions;
+using FanControl.App.Ui;
 using FanControl.Domain;
 
 namespace FanControl.App;
 
 internal sealed partial class MainForm
 {
-    /// <summary>电池充电上限卡片：启用开关 + 80–100% 数值 + 应用；状态来自 EC 回读。</summary>
+    /// <summary>电池充电上限卡片：启用开关在卡头，80–100% 用滑块 + 百分比 + 应用。</summary>
     private void BuildBatteryCard()
     {
-        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3 };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(26)));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(32)));
+        TableLayoutPanel layout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3 };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(38)));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        Label title = CardTitle("电池充电上限");
-        layout.Controls.Add(title, 0, 0);
-        layout.SetColumnSpan(title, 2);
+        TableLayoutPanel head = new() { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, AutoSize = true };
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.Margin = new Padding(0, 0, 0, LogicalToDeviceUnits(8));
 
-        _batteryEnabled.Text = "启用上限";
-        _batteryEnabled.AutoSize = true;
-        _batteryEnabled.Anchor = AnchorStyles.Left;
+        Label title = CardTitle("电池充电上限");
+        _batteryEnabled.Size = new Size(LogicalToDeviceUnits(42), LogicalToDeviceUnits(22));
+        _batteryEnabled.Anchor = AnchorStyles.Right;
+        _batteryEnabled.Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0);
         _batteryEnabled.CheckedChanged += (_, _) =>
         {
             if (!_syncingBattery)
             {
-                _batteryPercent.Enabled = _batteryEnabled.Checked && !_applying && !_powerBusy;
+                _batterySlider.Enabled = _batteryEnabled.Checked && !_applying && !_powerBusy;
             }
         };
+        Label enableLabel = new()
+        {
+            Text = "启用",
+            AutoSize = true,
+            Font = AppTheme.BodyFont(),
+            ForeColor = AppTheme.Text,
+            Anchor = AnchorStyles.Right,
+            Margin = Padding.Empty,
+            Cursor = Cursors.Hand,
+        };
+        enableLabel.Click += (_, _) => _batteryEnabled.Checked = !_batteryEnabled.Checked;
+        head.Controls.Add(title, 0, 0);
+        head.Controls.Add(enableLabel, 2, 0);
+        head.Controls.Add(_batteryEnabled, 3, 0);
 
-        _batteryPercent.Minimum = BatteryChargeRules.MinPercent;
-        _batteryPercent.Maximum = BatteryChargeRules.MaxPercent;
-        _batteryPercent.Increment = 1m;
-        _batteryPercent.DecimalPlaces = 0;
-        _batteryPercent.Width = LogicalToDeviceUnits(64);
+        TableLayoutPanel row = new() { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        Label caption = FieldLabel("上限");
+        caption.Anchor = AnchorStyles.Left;
+        caption.Margin = new Padding(0, 0, LogicalToDeviceUnits(8), 0);
+
+        _batterySlider.Minimum = BatteryChargeRules.MinPercent;
+        _batterySlider.Maximum = BatteryChargeRules.MaxPercent;
+        _batterySlider.Dock = DockStyle.Fill;
+        _batterySlider.Margin = new Padding(0, 0, LogicalToDeviceUnits(6), 0);
+        _batterySlider.ValueChanged += (_, _) => _batteryPercent.Text = $"{_batterySlider.Value}%";
+
+        _batteryPercent.AutoSize = false;
+        _batteryPercent.Width = LogicalToDeviceUnits(46);
+        _batteryPercent.Height = LogicalToDeviceUnits(28);
+        _batteryPercent.TextAlign = ContentAlignment.MiddleCenter;
+        _batteryPercent.Font = AppTheme.BodyFont();
+        _batteryPercent.ForeColor = AppTheme.Text;
         _batteryPercent.Anchor = AnchorStyles.Left;
-        _batteryPercent.Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0);
+        _batteryPercent.Margin = new Padding(0, 0, LogicalToDeviceUnits(4), 0);
 
         _batteryApply.Text = "应用";
         _batteryApply.Width = LogicalToDeviceUnits(64);
-        _batteryApply.Height = LogicalToDeviceUnits(26);
-        _batteryApply.Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0);
+        _batteryApply.Height = LogicalToDeviceUnits(28);
+        _batteryApply.Anchor = AnchorStyles.Right;
+        _batteryApply.Margin = Padding.Empty;
+        AppTheme.StyleButton(_batteryApply);
         _batteryApply.Click += (_, _) => ApplyBattery();
 
-        FlowLayoutPanel actions = new()
+        row.Controls.Add(caption, 0, 0);
+        row.Controls.Add(_batterySlider, 1, 0);
+        row.Controls.Add(_batteryPercent, 2, 0);
+        row.Controls.Add(_batteryApply, 3, 0);
+
+        Label hint = new()
         {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Margin = Padding.Empty,
+            Text = "到达上限后停止充电，插电时保持该电量 · 100% = 不限制",
+            AutoSize = true,
+            ForeColor = AppTheme.TextSecondary,
+            Font = AppTheme.SmallFont(),
+            Margin = new Padding(0, LogicalToDeviceUnits(10), 0, 0),
         };
-        actions.Controls.Add(_batteryEnabled);
-        actions.Controls.Add(_batteryPercent);
-        actions.Controls.Add(_batteryApply);
-        layout.Controls.Add(actions, 0, 1);
-        layout.SetColumnSpan(actions, 2);
 
-        _batteryState.AutoSize = false;
-        _batteryState.Dock = DockStyle.Fill;
-        _batteryState.AutoEllipsis = true;
-        _batteryState.ForeColor = Color.FromArgb(120, 122, 132);
-        _batteryState.Font = new Font("Microsoft YaHei UI", 8.25F);
-        _batteryState.Text = "当前：未读取";
-        layout.Controls.Add(_batteryState, 0, 2);
-        layout.SetColumnSpan(_batteryState, 2);
+        layout.Controls.Add(head, 0, 0);
+        layout.Controls.Add(row, 0, 1);
+        layout.Controls.Add(hint, 0, 2);
 
-        _batteryCard.Padding = new Padding(LogicalToDeviceUnits(14));
+        _batteryCard.Padding = new Padding(LogicalToDeviceUnits(18));
         _batteryCard.Controls.Add(layout);
 
         LoadBatteryFieldsFromConfig();
@@ -79,9 +112,10 @@ internal sealed partial class MainForm
         {
             BatteryChargeSettingsConfig battery = _config.BatteryCharge;
             _batteryEnabled.Checked = battery.Enabled;
-            _batteryPercent.Value = Math.Clamp(
+            _batterySlider.Value = Math.Clamp(
                 battery.LimitPercent, BatteryChargeRules.MinPercent, BatteryChargeRules.MaxPercent);
-            _batteryPercent.Enabled = battery.Enabled;
+            _batteryPercent.Text = $"{_batterySlider.Value}%";
+            _batterySlider.Enabled = battery.Enabled;
         }
         finally
         {
@@ -92,62 +126,16 @@ internal sealed partial class MainForm
     private void ApplyBattery()
     {
         bool enabled = _batteryEnabled.Checked;
-        int percent = (int)_batteryPercent.Value;
+        int percent = _batterySlider.Value;
         if (!BatteryChargeRules.TryValidate(percent, out string? error))
         {
-            _batteryState.Text = "参数非法：" + error;
+            _statusInfo.Text = "参数非法：" + error;
             return;
         }
 
         RunHardware(
             enabled ? $"正在设置电池充电上限 {percent}%…" : "正在关闭电池充电上限…",
             () => _runtime.ApplyBatteryCharge(enabled, percent),
-            () =>
-            {
-                LoadBatteryFieldsFromConfig();
-                RefreshBatteryState("已应用");
-            });
-    }
-
-    /// <summary>后台只读 EC 阈值（SAFETY §4：硬件访问不放 UI 线程）。</summary>
-    private void RefreshBatteryState(string prefix)
-    {
-        Task.Run(() =>
-        {
-            Result<BatteryChargeState> read = _runtime.ReadBatteryCharge();
-            string text = read.IsOk
-                ? $"{prefix}：enabled={(read.Value.Enabled ? 1 : 0)}  下限 {read.Value.LowerPercent}%  " +
-                  $"上限 {read.Value.UpperPercent}%"
-                : $"{prefix}：读取失败 — {read.Error!.Message}";
-
-            void Complete()
-            {
-                if (!IsDisposed)
-                {
-                    _batteryState.Text = text;
-                }
-            }
-
-            if (IsDisposed)
-            {
-                return;
-            }
-
-            if (IsHandleCreated)
-            {
-                try
-                {
-                    BeginInvoke(Complete);
-                }
-                catch (InvalidOperationException)
-                {
-                    // 窗口在读取期间销毁，丢弃结果
-                }
-            }
-            else
-            {
-                Complete();
-            }
-        });
+            LoadBatteryFieldsFromConfig);
     }
 }

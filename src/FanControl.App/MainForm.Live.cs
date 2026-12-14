@@ -1,4 +1,5 @@
 using FanControl.Drivers.Logging;
+using FanControl.App.Ui;
 using System.Text.RegularExpressions;
 using FanControl.Abstractions;
 using FanControl.Engine;
@@ -30,13 +31,13 @@ internal sealed partial class MainForm
             AddLog("已同步运行中的方案：" + CurrentProfileName());
         }
 
+        _statusDot.DotColor = AppTheme.StateColor(snapshot.State);
         _statusText.Text =
-            $"状态：{state}{FailureSuffix(snapshot)}\n" +
-            $"方案：{profile}\n" +
-            $"CPU：{(snapshot.CpuCelsius is { } c ? $"{c:0.0} °C" : "-")}\n" +
-            $"风扇：{(snapshot.Fan0Rpm?.ToString() ?? "-")} / {(snapshot.Fan1Rpm?.ToString() ?? "-")} RPM\n" +
-            $"目标：{(snapshot.TargetFan0Rpm?.ToString() ?? "-")} / {(snapshot.TargetFan1Rpm?.ToString() ?? "-")} RPM\n" +
-            $"EC 模式：{(snapshot.EcMode is { } m ? $"0x{m:X2}" : "-")}";
+            $"{StateLabel(snapshot.State)}{FailureSuffix(snapshot)} · {profile} · " +
+            $"CPU {(snapshot.CpuCelsius is { } c ? $"{c:0.0} °C" : "-")} · " +
+            $"风扇 {(snapshot.Fan0Rpm?.ToString() ?? "-")} / {(snapshot.Fan1Rpm?.ToString() ?? "-")} RPM · " +
+            $"目标 {(snapshot.TargetFan0Rpm?.ToString() ?? "-")} / {(snapshot.TargetFan1Rpm?.ToString() ?? "-")} · " +
+            $"EC {(snapshot.EcMode is { } m ? $"0x{m:X2}" : "-")}";
 
         if (snapshot.CpuCelsius is { } celsius)
         {
@@ -60,6 +61,14 @@ internal sealed partial class MainForm
         RefreshPowerLabels();
     }
 
+    private static string StateLabel(EngineState state) => state switch
+    {
+        EngineState.Monitoring => "运行中",
+        EngineState.Degraded => "降级",
+        EngineState.SafeMode => "安全模式",
+        _ => "未运行",
+    };
+
     /// <summary>引擎没跑起来时把原因贴在状态行（P-16），否则界面只有“Stopped”。</summary>
     private static string FailureSuffix(SystemSnapshot snapshot)
     {
@@ -69,6 +78,11 @@ internal sealed partial class MainForm
         }
 
         string message = snapshot.Message!;
+        if (message is "未启动" or "未控制" or "已停止")
+        {
+            return string.Empty;
+        }
+
         if (message.Length > 42)
         {
             message = message[..41] + "…";
@@ -125,15 +139,8 @@ internal sealed partial class MainForm
         PowerLimitWatchdogStatus pl = _runtime.PowerLimitStatus;
         string when = pl.CheckedAt is { } at ? at.ToString("HH:mm:ss") : "-";
 
-        _plState.Visible = _plState.Text.Length > 0;
         _plWatchdog.Text = pl.Enabled
-            ? $"看门狗：锁定 · 重写 {pl.RewriteCount} · 漂移 {pl.DriftCount}{Environment.NewLine}最近 {when}"
+            ? $"看门狗：锁定 · 重写 {pl.RewriteCount} · 漂移 {pl.DriftCount} · {when}"
             : $"看门狗：{pl.Message ?? "未锁定"}";
-
-        if (pl.Pl1Watts is { } pl1 && pl.Pl2Watts is { } pl2)
-        {
-            string duration = pl.DurationSeconds is { } seconds ? $"{seconds:0.#} s" : "-";
-            _plCurrent.Text = $"当前：PL1 {pl1:0.#} W / PL2 {pl2:0.#} W / {duration}（{when} 检查）";
-        }
     }
 }

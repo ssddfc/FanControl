@@ -38,13 +38,13 @@ internal sealed partial class MainForm : Form
         ClientSize = new Size(980, 680);
         MinimumSize = new Size(560, 480);
         StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(243, 244, 247);
 
         BuildHeader();
-        BuildStatusCard();
         BuildCurveCard();
         BuildPowerCard();
         BuildBatteryCard();
-        BuildLogCard();
+        BuildStatusBar();
         BuildLayout();
 
         _liveTimer.Interval = 1000;
@@ -67,7 +67,7 @@ internal sealed partial class MainForm : Form
         base.OnShown(e);
         ApplyBreakpoint(force: true);
         CenterOnWorkingArea();
-        RefreshBatteryState("当前");
+        RefreshPowerLabels();
     }
 
     /// <summary>按当前窗口实际尺寸重新居中；高 DPI 下 StartPosition 会按缩放前的尺寸算，导致窗口偏出屏幕。</summary>
@@ -126,10 +126,9 @@ internal sealed partial class MainForm : Form
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        if (IsHandleCreated)
+        if (IsHandleCreated && WindowState != FormWindowState.Minimized)
         {
             ApplyBreakpoint(force: false);
-            UpdateNarrowWidth();
         }
     }
 

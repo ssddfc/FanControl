@@ -64,8 +64,7 @@ internal sealed partial class MainForm
                     UpdateDirtyUi();
                 }
 
-                _plState.Text = result.Message;
-                _plState.Visible = true;
+                _statusInfo.Text = result.Message;
                 AddLog(result.Message);
                 UpdateInteractive();
                 RefreshLive();
@@ -106,9 +105,9 @@ internal sealed partial class MainForm
         _pl2.Enabled = idle;
         _plSeconds.Enabled = idle;
         _plLock.Enabled = idle;
-        _plRead.Enabled = idle;
+        _readButton.Enabled = idle;
         _batteryEnabled.Enabled = idle;
-        _batteryPercent.Enabled = idle && _batteryEnabled.Checked;
+        _batterySlider.Enabled = idle && _batteryEnabled.Checked;
         _batteryApply.Enabled = idle;
         _applyAllButton.Enabled = idle && _dirty;
         _revertAllButton.Enabled = idle && _dirty;

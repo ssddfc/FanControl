@@ -27,7 +27,7 @@ internal sealed partial class MainForm
 
         if (_dirty)
         {
-            _dirtyLabel.Text = message ?? "有未应用修改（曲线 + PL 一起生效）";
+            _dirtyLabel.Text = message ?? "有未应用的修改（风扇控制 + 功耗墙）";
             _dirtyLabel.ForeColor = message is null
                 ? Color.FromArgb(120, 122, 132)
                 : Color.FromArgb(180, 60, 50);
